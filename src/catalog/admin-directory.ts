@@ -388,7 +388,7 @@ export const groupAdminTools: Tool[] = [
       name: 'groups_list_owners',
       access: 'read',
       title: 'List the owners of a group',
-      description: 'Who owns a group.',
+      description: 'The owners of a group: the people who can manage its membership and settings.',
       input: { group, top: top(100, 200), cursor },
       required: ['group'],
       scopes: ['GroupMember.Read.All'],

@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { CATEGORIES, TOOLS } from '../src/catalog/index.ts';
+import { ACCESS_CLASSES, featureOf } from '../src/types.ts';
+
+const KNOWN_TYPES = new Set(['string', 'integer', 'number', 'boolean', 'array', 'object']);
+
+function walk(schema: any, where: string, problems: string[]): void {
+  if (schema.type !== undefined && !KNOWN_TYPES.has(schema.type)) problems.push(`${where}: type "${schema.type}" is not one the validator knows`);
+  if (schema.pattern !== undefined) {
+    try {
+      new RegExp(schema.pattern);
+    } catch {
+      problems.push(`${where}: pattern does not compile`);
+    }
+  }
+  if (schema.type === 'array' && !schema.items) problems.push(`${where}: array without items`);
+  if (schema.type === 'array' && schema.maxItems === undefined) problems.push(`${where}: array without maxItems`);
+  if (schema.type === 'string' && schema.maxLength === undefined && !schema.enum && !schema.format && !schema.pattern) problems.push(`${where}: string without a length limit`);
+  if (schema.items) walk(schema.items, `${where}[]`, problems);
+  for (const [name, child] of Object.entries(schema.properties ?? {})) walk(child, `${where}.${name}`, problems);
+  for (const name of schema.required ?? []) if (!schema.properties?.[name]) problems.push(`${where}: requires "${name}", which it does not declare`);
+}
+
+describe('the tool catalogue', () => {
+  it('has unique, well-formed tool names', () => {
+    const names = TOOLS.map((tool) => tool.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of names) expect(name).toMatch(/^[a-z][a-z0-9_]{2,62}$/);
+    // Names the endpoints keep for their own tools.
+    expect(names.filter((name) => name.startsWith('m365_'))).toEqual([]);
+  });
+
+  it('keeps every category on one endpoint only', () => {
+    const names = CATEGORIES.map((category) => category.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const tool of TOOLS) {
+      const category = CATEGORIES.find((entry) => entry.name === tool.category);
+      expect(category, `${tool.name} is in an unknown category`).toBeDefined();
+      expect(category!.profile, `${tool.name} is on the wrong endpoint for its category`).toBe(tool.profile);
+    }
+    for (const category of CATEGORIES) expect(TOOLS.some((tool) => tool.category === category.name), `${category.name} has no tools`).toBe(true);
+  });
+
+  it('gives every tool one access class, a title, a description and argument schemas the validator understands', () => {
+    const problems: string[] = [];
+    for (const tool of TOOLS) {
+      if (!ACCESS_CLASSES.includes(tool.access)) problems.push(`${tool.name}: access "${tool.access}"`);
+      if (!tool.title || tool.title.length > 60) problems.push(`${tool.name}: title missing or too long`);
+      if (tool.description.length < 20 || tool.description.length > 600) problems.push(`${tool.name}: description is ${tool.description.length} characters`);
+      for (const name of tool.required ?? []) if (!tool.input[name]) problems.push(`${tool.name}: requires "${name}", which it does not declare`);
+      for (const [name, schema] of Object.entries(tool.input)) {
+        if (!schema.description && !schema.enum) problems.push(`${tool.name}.${name}: no description`);
+        walk(schema, `${tool.name}.${name}`, problems);
+      }
+      for (const scope of tool.scopes) if (!/^[A-Za-z-]+(\.[A-Za-z]+)+$/.test(scope)) problems.push(`${tool.name}: scope "${scope}"`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('names the Graph permission of every tool except the generic read', () => {
+    expect(TOOLS.filter((tool) => !tool.scopes.length).map((tool) => tool.name)).toEqual(['graph_get']);
+  });
+
+  it('never classes something that changes Microsoft 365 as read', () => {
+    // Read tools may POST only to query endpoints.
+    const suspicious = TOOLS.filter((tool) => tool.access === 'read' && /^(.*_)?(create|update|delete|send|set|add|remove|assign|reset|revoke|wipe|retire|lock|reboot|sync|restore|trash|upload|move|copy|reply|forward|respond|dismiss|confirm)(_|$)/.test(tool.name.split('_').slice(1).join('_')));
+    expect(suspicious.map((tool) => tool.name)).toEqual([]);
+  });
+
+  it('keeps the user endpoint free of tenant-wide administration', () => {
+    const userScopes = new Set(TOOLS.filter((tool) => tool.profile === 'user').flatMap((tool) => tool.scopes));
+    for (const scope of userScopes) {
+      expect(scope, `${scope} is an administrator permission`).not.toMatch(/^(Directory|RoleManagement|AuditLog|Policy|DeviceManagement|Device|Application|Security|Identity|Reports|Organization|Domain|Group|GroupMember|User\.ReadWrite|User\.Read\.All|UserAuthenticationMethod|ThreatHunting|ServiceHealth|ServiceMessage)/);
+    }
+  });
+
+  it('offers no execute class to everyday users', () => {
+    expect(TOOLS.filter((tool) => tool.profile === 'user' && tool.access === 'execute')).toEqual([]);
+    expect(new Set(TOOLS.filter((tool) => tool.profile === 'user').map(featureOf)).has('mail.send')).toBe(true);
+  });
+});

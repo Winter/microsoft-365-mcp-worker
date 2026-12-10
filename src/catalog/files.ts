@@ -59,8 +59,8 @@ function shape(entry: any): Record<string, unknown> {
 }
 
 const CONTENT: Record<string, JsonSchema> = {
-  content: { type: 'string', minLength: 1, description: 'The file content as text. Use this for anything textual.' },
-  contentBase64: { type: 'string', minLength: 1, description: 'The file content as base64, for binary files. Give "content" or this, not both.' },
+  content: { type: 'string', minLength: 1, maxLength: 4_194_304, description: 'The file content as text. Use this for anything textual.' },
+  contentBase64: { type: 'string', minLength: 1, maxLength: 5_600_000, description: 'The file content as base64, for binary files. Give "content" or this, not both.' },
   contentType: { type: 'string', maxLength: 200, pattern: '^[\\w.+-]+/[\\w.+-]+$', description: 'MIME type of the content. Worked out from the name when omitted.' },
 };
 
