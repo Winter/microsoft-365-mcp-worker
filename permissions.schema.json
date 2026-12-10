@@ -1,0 +1,1136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Microsoft 365 MCP permission manifest",
+  "description": "What this MCP server may do in Microsoft 365. Anything not allowed here is denied.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "user",
+    "admin"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "user": {
+      "type": "object",
+      "description": "What the Microsoft 365 endpoint (/mcp) may offer. Each person then ticks at sign-in which of it their connection gets.",
+      "additionalProperties": false,
+      "required": [
+        "categories"
+      ],
+      "properties": {
+        "categories": {
+          "type": "object",
+          "description": "Access classes allowed per category. Categories that are not listed are denied.",
+          "additionalProperties": false,
+          "properties": {
+            "*": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Fallback for categories that are not listed."
+            },
+            "mail": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Your mailbox: messages, drafts, folders, categories, inbox rules and automatic replies."
+            },
+            "calendar": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Your calendar and those shared with you: events, availability and invitations."
+            },
+            "files": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Files and folders you can open in OneDrive and SharePoint."
+            },
+            "teams": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Your teams, channels and chats, and the messages in them."
+            },
+            "people": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Your own profile, the people you work with and the company directory."
+            }
+          }
+        },
+        "tools": {
+          "type": "object",
+          "description": "Per-tool overrides: true turns a tool on, false turns it off, whatever its category says.",
+          "additionalProperties": false,
+          "properties": {
+            "mail_search": {
+              "type": "boolean",
+              "description": "Search mail (mail, read)"
+            },
+            "mail_get_message": {
+              "type": "boolean",
+              "description": "Read a message (mail, read)"
+            },
+            "mail_list_thread": {
+              "type": "boolean",
+              "description": "List the messages of a conversation (mail, read)"
+            },
+            "mail_get_attachment": {
+              "type": "boolean",
+              "description": "Read a mail attachment (mail, read)"
+            },
+            "mail_list_folders": {
+              "type": "boolean",
+              "description": "List mail folders (mail, read)"
+            },
+            "mail_list_categories": {
+              "type": "boolean",
+              "description": "List mail categories (mail, read)"
+            },
+            "mail_list_rules": {
+              "type": "boolean",
+              "description": "List inbox rules (mail, read)"
+            },
+            "mail_get_automatic_replies": {
+              "type": "boolean",
+              "description": "Show automatic replies (mail, read)"
+            },
+            "mail_create_draft": {
+              "type": "boolean",
+              "description": "Create a draft (mail, write)"
+            },
+            "mail_create_reply_draft": {
+              "type": "boolean",
+              "description": "Draft a reply or a forward (mail, write)"
+            },
+            "mail_update_draft": {
+              "type": "boolean",
+              "description": "Change a draft (mail, write)"
+            },
+            "mail_update_messages": {
+              "type": "boolean",
+              "description": "File, tag, flag or mark messages (mail, write)"
+            },
+            "mail_restore_messages": {
+              "type": "boolean",
+              "description": "Move messages out of Deleted Items (mail, write)"
+            },
+            "mail_create_folder": {
+              "type": "boolean",
+              "description": "Create a mail folder (mail, write)"
+            },
+            "mail_create_category": {
+              "type": "boolean",
+              "description": "Create a mail category (mail, write)"
+            },
+            "mail_update_category": {
+              "type": "boolean",
+              "description": "Change a category colour (mail, write)"
+            },
+            "mail_create_rule": {
+              "type": "boolean",
+              "description": "Create an inbox rule (mail, write)"
+            },
+            "mail_set_automatic_replies": {
+              "type": "boolean",
+              "description": "Turn automatic replies on or off (mail, write)"
+            },
+            "mail_send": {
+              "type": "boolean",
+              "description": "Send an email (mail, send)"
+            },
+            "mail_send_draft": {
+              "type": "boolean",
+              "description": "Send a draft (mail, send)"
+            },
+            "mail_reply": {
+              "type": "boolean",
+              "description": "Reply to a message (mail, send)"
+            },
+            "mail_forward": {
+              "type": "boolean",
+              "description": "Forward a message (mail, send)"
+            },
+            "mail_trash_messages": {
+              "type": "boolean",
+              "description": "Move messages to Deleted Items (mail, delete)"
+            },
+            "mail_trash_thread": {
+              "type": "boolean",
+              "description": "Move a conversation to Deleted Items (mail, delete)"
+            },
+            "mail_delete_category": {
+              "type": "boolean",
+              "description": "Delete a mail category (mail, delete)"
+            },
+            "mail_delete_rule": {
+              "type": "boolean",
+              "description": "Delete an inbox rule (mail, delete)"
+            },
+            "calendar_list_events": {
+              "type": "boolean",
+              "description": "List calendar events (calendar, read)"
+            },
+            "calendar_get_event": {
+              "type": "boolean",
+              "description": "Read an event (calendar, read)"
+            },
+            "calendar_list_calendars": {
+              "type": "boolean",
+              "description": "List calendars (calendar, read)"
+            },
+            "calendar_find_meeting_times": {
+              "type": "boolean",
+              "description": "Find times when everyone is free (calendar, read)"
+            },
+            "calendar_get_schedule": {
+              "type": "boolean",
+              "description": "Show free and busy times (calendar, read)"
+            },
+            "calendar_create_event": {
+              "type": "boolean",
+              "description": "Create an event (calendar, write)"
+            },
+            "calendar_update_event": {
+              "type": "boolean",
+              "description": "Change an event (calendar, write)"
+            },
+            "calendar_respond_to_event": {
+              "type": "boolean",
+              "description": "Answer a meeting invitation (calendar, send)"
+            },
+            "calendar_delete_event": {
+              "type": "boolean",
+              "description": "Delete or cancel an event (calendar, delete)"
+            },
+            "files_search": {
+              "type": "boolean",
+              "description": "Search files (files, read)"
+            },
+            "files_search_sites": {
+              "type": "boolean",
+              "description": "Find SharePoint sites (files, read)"
+            },
+            "files_list_drives": {
+              "type": "boolean",
+              "description": "List drives (files, read)"
+            },
+            "files_list_children": {
+              "type": "boolean",
+              "description": "List a folder (files, read)"
+            },
+            "files_get_item": {
+              "type": "boolean",
+              "description": "Show a file or folder (files, read)"
+            },
+            "files_read": {
+              "type": "boolean",
+              "description": "Read a file (files, read)"
+            },
+            "files_upload": {
+              "type": "boolean",
+              "description": "Upload a new file (files, write)"
+            },
+            "files_update_content": {
+              "type": "boolean",
+              "description": "Replace a file's content (files, write)"
+            },
+            "files_create_folder": {
+              "type": "boolean",
+              "description": "Create a folder (files, write)"
+            },
+            "files_move": {
+              "type": "boolean",
+              "description": "Move or rename a file or folder (files, write)"
+            },
+            "files_copy": {
+              "type": "boolean",
+              "description": "Copy a file or folder (files, write)"
+            },
+            "files_delete": {
+              "type": "boolean",
+              "description": "Delete a file or folder (files, delete)"
+            },
+            "teams_list_teams": {
+              "type": "boolean",
+              "description": "List your teams (teams, read)"
+            },
+            "teams_list_channels": {
+              "type": "boolean",
+              "description": "List the channels of a team (teams, read)"
+            },
+            "teams_list_channel_messages": {
+              "type": "boolean",
+              "description": "Read a channel (teams, read)"
+            },
+            "teams_list_chats": {
+              "type": "boolean",
+              "description": "List your chats (teams, read)"
+            },
+            "teams_list_chat_messages": {
+              "type": "boolean",
+              "description": "Read a chat (teams, read)"
+            },
+            "teams_search_messages": {
+              "type": "boolean",
+              "description": "Search Teams messages (teams, read)"
+            },
+            "teams_create_chat": {
+              "type": "boolean",
+              "description": "Start a chat (teams, write)"
+            },
+            "teams_send_chat_message": {
+              "type": "boolean",
+              "description": "Send a chat message (teams, send)"
+            },
+            "teams_send_channel_message": {
+              "type": "boolean",
+              "description": "Post to a channel (teams, send)"
+            },
+            "teams_reply_to_channel_message": {
+              "type": "boolean",
+              "description": "Reply to a channel post (teams, send)"
+            },
+            "profile_get_me": {
+              "type": "boolean",
+              "description": "Show who is signed in (people, read)"
+            },
+            "people_search": {
+              "type": "boolean",
+              "description": "Find people you work with (people, read)"
+            },
+            "people_search_directory": {
+              "type": "boolean",
+              "description": "Search the company directory (people, read)"
+            },
+            "people_get_user": {
+              "type": "boolean",
+              "description": "Show a colleague (people, read)"
+            }
+          }
+        }
+      }
+    },
+    "admin": {
+      "type": "object",
+      "description": "What the Microsoft 365 Admin endpoint (/admin/mcp) may offer. Each person then ticks at sign-in which of it their connection gets.",
+      "additionalProperties": false,
+      "required": [
+        "categories"
+      ],
+      "properties": {
+        "categories": {
+          "type": "object",
+          "description": "Access classes allowed per category. Categories that are not listed are denied.",
+          "additionalProperties": false,
+          "properties": {
+            "*": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Fallback for categories that are not listed."
+            },
+            "users": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "User accounts: profiles, licences, sign-in methods, sign-in state and passwords."
+            },
+            "groups": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Security groups, Microsoft 365 groups and their members."
+            },
+            "roles": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Entra ID roles: who holds them and who is eligible."
+            },
+            "tenant": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "The organization, its domains and the licences it owns."
+            },
+            "devices": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Devices registered or joined in Entra ID."
+            },
+            "intune": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Managed devices, compliance, configuration and apps."
+            },
+            "apps": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "App registrations, enterprise applications and the permissions granted to them."
+            },
+            "policies": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Conditional access, named locations, authentication methods and tenant defaults."
+            },
+            "audit": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Who signed in and who changed what in Entra ID."
+            },
+            "security": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Defender alerts and incidents, Entra ID Protection risk, Secure Score, advanced hunting."
+            },
+            "service": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Microsoft 365 service health, incidents and message centre posts."
+            },
+            "reports": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "Usage reports and MFA registration."
+            },
+            "graph": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "A read-only request to any Microsoft Graph address, for what the other tools do not cover."
+            }
+          }
+        },
+        "tools": {
+          "type": "object",
+          "description": "Per-tool overrides: true turns a tool on, false turns it off, whatever its category says.",
+          "additionalProperties": false,
+          "properties": {
+            "users_list": {
+              "type": "boolean",
+              "description": "List or search users (users, read)"
+            },
+            "users_get": {
+              "type": "boolean",
+              "description": "Show a user (users, read)"
+            },
+            "users_list_memberships": {
+              "type": "boolean",
+              "description": "List what a user belongs to (users, read)"
+            },
+            "users_list_licenses": {
+              "type": "boolean",
+              "description": "List a user's licences (users, read)"
+            },
+            "users_list_auth_methods": {
+              "type": "boolean",
+              "description": "List a user's sign-in methods (users, read)"
+            },
+            "users_list_devices": {
+              "type": "boolean",
+              "description": "List a user's devices (users, read)"
+            },
+            "users_list_deleted": {
+              "type": "boolean",
+              "description": "List deleted users (users, read)"
+            },
+            "users_create": {
+              "type": "boolean",
+              "description": "Create a user (users, write)"
+            },
+            "users_update": {
+              "type": "boolean",
+              "description": "Update a user's profile (users, write)"
+            },
+            "users_assign_licenses": {
+              "type": "boolean",
+              "description": "Assign or remove licences (users, write)"
+            },
+            "users_restore": {
+              "type": "boolean",
+              "description": "Restore a deleted user (users, write)"
+            },
+            "users_delete": {
+              "type": "boolean",
+              "description": "Delete a user (users, delete)"
+            },
+            "users_revoke_sessions": {
+              "type": "boolean",
+              "description": "Sign a user out everywhere (users, execute)"
+            },
+            "users_set_account_enabled": {
+              "type": "boolean",
+              "description": "Block or unblock sign-in (users, execute)"
+            },
+            "users_reset_password": {
+              "type": "boolean",
+              "description": "Reset a user's password (users, execute)"
+            },
+            "groups_list": {
+              "type": "boolean",
+              "description": "List or search groups (groups, read)"
+            },
+            "groups_get": {
+              "type": "boolean",
+              "description": "Show a group (groups, read)"
+            },
+            "groups_list_members": {
+              "type": "boolean",
+              "description": "List the members of a group (groups, read)"
+            },
+            "groups_list_owners": {
+              "type": "boolean",
+              "description": "List the owners of a group (groups, read)"
+            },
+            "groups_create": {
+              "type": "boolean",
+              "description": "Create a group (groups, write)"
+            },
+            "groups_update": {
+              "type": "boolean",
+              "description": "Update a group (groups, write)"
+            },
+            "groups_add_members": {
+              "type": "boolean",
+              "description": "Add members or owners to a group (groups, write)"
+            },
+            "groups_remove_members": {
+              "type": "boolean",
+              "description": "Remove members or owners from a group (groups, write)"
+            },
+            "groups_delete": {
+              "type": "boolean",
+              "description": "Delete a group (groups, delete)"
+            },
+            "roles_list_definitions": {
+              "type": "boolean",
+              "description": "List directory roles (roles, read)"
+            },
+            "roles_list_assignments": {
+              "type": "boolean",
+              "description": "List who holds which role (roles, read)"
+            },
+            "roles_list_eligible": {
+              "type": "boolean",
+              "description": "List who is eligible for which role (roles, read)"
+            },
+            "roles_assign": {
+              "type": "boolean",
+              "description": "Assign a directory role (roles, execute)"
+            },
+            "roles_remove_assignment": {
+              "type": "boolean",
+              "description": "Remove a role assignment (roles, execute)"
+            },
+            "tenant_get_organization": {
+              "type": "boolean",
+              "description": "Show the tenant (tenant, read)"
+            },
+            "tenant_list_domains": {
+              "type": "boolean",
+              "description": "List domains (tenant, read)"
+            },
+            "tenant_list_licenses": {
+              "type": "boolean",
+              "description": "List licences the tenant owns (tenant, read)"
+            },
+            "devices_list": {
+              "type": "boolean",
+              "description": "List or search directory devices (devices, read)"
+            },
+            "devices_get": {
+              "type": "boolean",
+              "description": "Show a directory device (devices, read)"
+            },
+            "devices_list_users": {
+              "type": "boolean",
+              "description": "List who uses a device (devices, read)"
+            },
+            "devices_set_enabled": {
+              "type": "boolean",
+              "description": "Enable or disable a directory device (devices, execute)"
+            },
+            "devices_delete": {
+              "type": "boolean",
+              "description": "Delete a directory device (devices, delete)"
+            },
+            "intune_list_devices": {
+              "type": "boolean",
+              "description": "List Intune devices (intune, read)"
+            },
+            "intune_get_device": {
+              "type": "boolean",
+              "description": "Show an Intune device (intune, read)"
+            },
+            "intune_list_compliance_policies": {
+              "type": "boolean",
+              "description": "List compliance policies (intune, read)"
+            },
+            "intune_list_configuration_profiles": {
+              "type": "boolean",
+              "description": "List configuration profiles (intune, read)"
+            },
+            "intune_get_compliance_summary": {
+              "type": "boolean",
+              "description": "Show the compliance summary (intune, read)"
+            },
+            "intune_list_apps": {
+              "type": "boolean",
+              "description": "List Intune apps (intune, read)"
+            },
+            "intune_list_detected_apps": {
+              "type": "boolean",
+              "description": "List software found on devices (intune, read)"
+            },
+            "intune_sync_device": {
+              "type": "boolean",
+              "description": "Ask a device to check in (intune, execute)"
+            },
+            "intune_reboot_device": {
+              "type": "boolean",
+              "description": "Restart a device (intune, execute)"
+            },
+            "intune_lock_device": {
+              "type": "boolean",
+              "description": "Lock a device (intune, execute)"
+            },
+            "intune_retire_device": {
+              "type": "boolean",
+              "description": "Retire a device (intune, execute)"
+            },
+            "intune_wipe_device": {
+              "type": "boolean",
+              "description": "Wipe a device (intune, execute)"
+            },
+            "apps_list_applications": {
+              "type": "boolean",
+              "description": "List app registrations (apps, read)"
+            },
+            "apps_get_application": {
+              "type": "boolean",
+              "description": "Show an app registration (apps, read)"
+            },
+            "apps_list_service_principals": {
+              "type": "boolean",
+              "description": "List enterprise applications (apps, read)"
+            },
+            "apps_get_service_principal": {
+              "type": "boolean",
+              "description": "Show an enterprise application (apps, read)"
+            },
+            "apps_list_permission_grants": {
+              "type": "boolean",
+              "description": "List delegated permission grants (apps, read)"
+            },
+            "apps_list_app_role_assignments": {
+              "type": "boolean",
+              "description": "List application permissions and assignments (apps, read)"
+            },
+            "policies_list_conditional_access": {
+              "type": "boolean",
+              "description": "List conditional access policies (policies, read)"
+            },
+            "policies_get_conditional_access": {
+              "type": "boolean",
+              "description": "Show a conditional access policy (policies, read)"
+            },
+            "policies_list_named_locations": {
+              "type": "boolean",
+              "description": "List named locations (policies, read)"
+            },
+            "policies_get_authorization_policy": {
+              "type": "boolean",
+              "description": "Show the authorization policy (policies, read)"
+            },
+            "policies_get_auth_methods_policy": {
+              "type": "boolean",
+              "description": "Show the authentication methods policy (policies, read)"
+            },
+            "policies_get_security_defaults": {
+              "type": "boolean",
+              "description": "Show whether security defaults are on (policies, read)"
+            },
+            "audit_list_sign_ins": {
+              "type": "boolean",
+              "description": "Search the sign-in log (audit, read)"
+            },
+            "audit_list_directory_audits": {
+              "type": "boolean",
+              "description": "Search the directory audit log (audit, read)"
+            },
+            "security_list_alerts": {
+              "type": "boolean",
+              "description": "List security alerts (security, read)"
+            },
+            "security_get_alert": {
+              "type": "boolean",
+              "description": "Show a security alert (security, read)"
+            },
+            "security_list_incidents": {
+              "type": "boolean",
+              "description": "List security incidents (security, read)"
+            },
+            "security_get_incident": {
+              "type": "boolean",
+              "description": "Show a security incident (security, read)"
+            },
+            "security_list_risky_users": {
+              "type": "boolean",
+              "description": "List risky users (security, read)"
+            },
+            "security_list_risk_detections": {
+              "type": "boolean",
+              "description": "List risk detections (security, read)"
+            },
+            "security_get_secure_score": {
+              "type": "boolean",
+              "description": "Show the Secure Score (security, read)"
+            },
+            "security_run_hunting_query": {
+              "type": "boolean",
+              "description": "Run an advanced hunting query (security, read)"
+            },
+            "security_update_alert": {
+              "type": "boolean",
+              "description": "Triage a security alert (security, write)"
+            },
+            "security_update_incident": {
+              "type": "boolean",
+              "description": "Triage a security incident (security, write)"
+            },
+            "security_confirm_users_compromised": {
+              "type": "boolean",
+              "description": "Mark users as compromised (security, execute)"
+            },
+            "security_dismiss_user_risk": {
+              "type": "boolean",
+              "description": "Dismiss user risk (security, execute)"
+            },
+            "service_list_health": {
+              "type": "boolean",
+              "description": "Show Microsoft 365 service health (service, read)"
+            },
+            "service_list_issues": {
+              "type": "boolean",
+              "description": "List service incidents and advisories (service, read)"
+            },
+            "service_list_messages": {
+              "type": "boolean",
+              "description": "List message centre posts (service, read)"
+            },
+            "reports_get_usage": {
+              "type": "boolean",
+              "description": "Get a Microsoft 365 usage report (reports, read)"
+            },
+            "reports_list_mfa_registration": {
+              "type": "boolean",
+              "description": "List MFA registration per user (reports, read)"
+            },
+            "graph_get": {
+              "type": "boolean",
+              "description": "Read anything from Microsoft Graph (graph, read)"
+            }
+          }
+        }
+      }
+    }
+  }
+}

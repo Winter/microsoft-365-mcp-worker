@@ -1,0 +1,15 @@
+# Secrets. Copy to .dev.vars for local development; the Deploy to Cloudflare button asks for these.
+
+# Your Directory (tenant) ID. Only accounts from this tenant can sign in.
+MS365_TENANT_ID=00000000-0000-0000-0000-000000000000
+
+# The "Microsoft 365" Entra app registration (everyone): Web platform, redirect URI = this
+# server's address + /callback, a client secret, and the delegated permissions from `npm run entra`.
+MS365_CLIENT_ID=your-client-id
+MS365_CLIENT_SECRET=your-client-secret
+
+# Optional. The "Microsoft 365 Admin" Entra app registration (administrators only): a second,
+# separate app with the same redirect URI and the admin permissions from `npm run entra`.
+# Leave both out and the server has no admin endpoint.
+# MS365_ADMIN_CLIENT_ID=your-admin-client-id
+# MS365_ADMIN_CLIENT_SECRET=your-admin-client-secret

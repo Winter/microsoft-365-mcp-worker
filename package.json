@@ -1,0 +1,68 @@
+{
+  "name": "microsoft-365-mcp-worker",
+  "version": "0.1.0",
+  "description": "Community MCP server for Microsoft 365 on Cloudflare Workers: one endpoint for everyone, one for administrators, each person signed in as themselves.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node scripts/check-permissions.ts",
+    "permissions": "node scripts/check-permissions.ts --list",
+    "entra": "node scripts/check-permissions.ts --entra",
+    "docs": "node scripts/build-docs.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node test/e2e/run.ts"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.1",
+    "@modelcontextprotocol/server": "2.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261207.1",
+    "@modelcontextprotocol/client": "2.5.0",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.172.1"
+  },
+  "cloudflare": {
+    "bindings": {
+      "MS365_TENANT_ID": {
+        "description": "Your Directory (tenant) ID: Microsoft Entra admin centre > Overview. Only accounts from this tenant can sign in."
+      },
+      "MS365_CLIENT_ID": {
+        "description": "Application (client) ID of the Entra app registration for the everyday endpoint (/mcp). Create it under App registrations as a single-tenant app with the Web platform; its redirect URI must be this Worker's address followed by /callback. If you do not know the address yet, enter https://localhost/callback for now and correct it after deploying: the Worker's home page shows the exact value."
+      },
+      "MS365_CLIENT_SECRET": {
+        "description": "A client secret of that app registration (Certificates & secrets). Use the secret's Value, not its ID. Entra only shows it once."
+      },
+      "MS365_ADMIN_CLIENT_ID": {
+        "description": "Optional. Application (client) ID of a second, separate Entra app registration for the administrator endpoint (/admin/mcp), with the same redirect URI. Leave empty for no admin endpoint."
+      },
+      "MS365_ADMIN_CLIENT_SECRET": {
+        "description": "Optional. A client secret of the admin app registration. Leave empty for no admin endpoint."
+      },
+      "MS365_CONSENT_MODE": {
+        "description": "Leave as `preapproved`: sign-ins use the Microsoft Graph permissions an administrator already granted each app registration. `incremental` asks Microsoft only for the permissions of the features each person ticks."
+      },
+      "ADMIN_REQUIRE_DIRECTORY_ROLE": {
+        "description": "Leave as true: the administrator endpoint refuses accounts that hold no Microsoft Entra administrator role."
+      },
+      "READ_ONLY": {
+        "description": "Set to true to block every tool that changes anything, on both endpoints, whatever permissions.json says."
+      },
+      "TOOL_MODE": {
+        "description": "Leave as `compact`: the assistant gets three small tools and looks Microsoft 365 tools up as it needs them. `full` lists every enabled tool up front, which uses far more of the assistant's context."
+      },
+      "OAUTH_KV": {
+        "description": "Stores sign-ins for MCP clients. This server's tokens are stored only as hashes, and each person's Microsoft tokens are stored encrypted."
+      }
+    }
+  }
+}

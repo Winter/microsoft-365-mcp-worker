@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "microsoft-365-mcp-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Lets the sign-in flow read an MCP client's published details without reaching private addresses.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+
+  // Every deploy first checks permissions.json. A typo stops the deploy instead of silently changing what is allowed.
+  "build": { "command": "npm run check" },
+
+  // Not secret. Change them here or in the dashboard (Settings > Variables and Secrets).
+  "vars": {
+    // "preapproved": sign-ins use the permissions an administrator already granted the Entra app (recommended).
+    // "incremental": each sign-in asks Microsoft only for the permissions of the features the person ticked.
+    "MS365_CONSENT_MODE": "preapproved",
+    // "true": the admin endpoint refuses accounts that hold no Microsoft Entra administrator role.
+    "ADMIN_REQUIRE_DIRECTORY_ROLE": "true",
+    // "true" turns off every tool that changes anything, on both endpoints, whatever permissions.json says.
+    "READ_ONLY": "false",
+    // "compact": the assistant gets three tools (find, describe, call) and looks the rest up as needed.
+    // "full": every enabled tool is listed up front, which costs far more of the assistant's context.
+    "TOOL_MODE": "compact"
+  },
+
+  // Secrets (set when you deploy, never stored in this file):
+  //   MS365_TENANT_ID, MS365_CLIENT_ID, MS365_CLIENT_SECRET
+  //   MS365_ADMIN_CLIENT_ID, MS365_ADMIN_CLIENT_SECRET   (optional: without them there is no admin endpoint)
+
+  // Holds sign-ins: this server's tokens as hashes, each person's Microsoft tokens encrypted. Created automatically on deploy.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+
+  // Slows down anyone hammering the sign-in pages: 10 tries a minute per visitor.
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+
+  // Each tool call writes one audit line (endpoint, tool, user, client, outcome; never arguments or results).
+  "observability": { "enabled": true },
+
+  // Preview addresses would be extra, unwatched doors into the same server.
+  "preview_urls": false
+}

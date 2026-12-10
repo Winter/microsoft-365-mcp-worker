@@ -1,0 +1,30 @@
+{
+  "$schema": "./permissions.schema.json",
+  "version": 1,
+  "user": {
+    "categories": {
+      "mail": ["read", "write", "send", "delete"],
+      "calendar": ["read", "write", "send", "delete"],
+      "files": ["read", "write", "delete"],
+      "teams": ["read", "write", "send"],
+      "people": ["read"]
+    }
+  },
+  "admin": {
+    "categories": {
+      "users": ["read"],
+      "groups": ["read"],
+      "roles": ["read"],
+      "tenant": ["read"],
+      "devices": ["read"],
+      "intune": ["read"],
+      "apps": ["read"],
+      "policies": ["read"],
+      "audit": ["read"],
+      "security": ["read"],
+      "service": ["read"],
+      "reports": ["read"],
+      "graph": ["read"]
+    }
+  }
+}
