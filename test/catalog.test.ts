@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, TOOLS } from '../src/catalog/index.ts';
-import { ACCESS_CLASSES, featureOf } from '../src/types.ts';
+import { RISK } from '../src/catalog/risk.ts';
+import { ACCESS_CLASSES, atLeast, featureOf, RISK_LEVELS } from '../src/types.ts';
 
 const KNOWN_TYPES = new Set(['string', 'integer', 'number', 'boolean', 'array', 'object']);
 
@@ -77,5 +78,55 @@ describe('the tool catalogue', () => {
   it('offers no execute class to everyday users', () => {
     expect(TOOLS.filter((tool) => tool.profile === 'user' && tool.access === 'execute')).toEqual([]);
     expect(new Set(TOOLS.filter((tool) => tool.profile === 'user').map(featureOf)).has('mail.send')).toBe(true);
+  });});
+
+describe('risk ratings', () => {
+  const ratingOf = new Map(TOOLS.map((tool) => [tool.name, tool.risk]));
+
+  it('rates every tool, and nothing that is not a tool', () => {
+    for (const tool of TOOLS) expect(RISK_LEVELS, tool.name).toContain(tool.risk);
+    expect(Object.keys(RISK).sort()).toEqual(TOOLS.map((tool) => tool.name).sort());
+  });
+
+  it('says why for every high and critical rating, and only for those', () => {
+    for (const tool of TOOLS) {
+      if (atLeast(tool.risk, 'high')) expect(tool.riskNote?.length ?? 0, tool.name).toBeGreaterThan(30);
+      else expect(tool.riskNote, tool.name).toBeUndefined();
+    }
+  });
+
+  it('keeps the rating consistent with the access class', () => {
+    const problems: string[] = [];
+    for (const tool of TOOLS) {
+      // Reading exposes information to the assistant; on its own it reaches no one and changes nothing.
+      if (tool.access === 'read' && atLeast(tool.risk, 'high')) problems.push(`${tool.name}: a read rated ${tool.risk}`);
+      // Anything that sends reaches other people and cannot be taken back.
+      if (tool.access === 'send' && !atLeast(tool.risk, 'high')) problems.push(`${tool.name}: a send rated ${tool.risk}`);
+      if (tool.access === 'execute' && tool.risk === 'low' && tool.name !== 'intune_sync_device') problems.push(`${tool.name}: an execute rated low`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('keeps everyday users away from critical tools', () => {
+    expect(TOOLS.filter((tool) => tool.profile === 'user' && tool.risk === 'critical').map((tool) => tool.name)).toEqual([]);
+  });
+
+  it.each([
+    ['users_reset_password', 'critical'],
+    ['roles_assign', 'critical'],
+    ['groups_add_members', 'critical'],
+    ['intune_wipe_device', 'critical'],
+    ['devices_delete', 'critical'],
+    ['security_dismiss_user_risk', 'critical'],
+    ['mail_create_rule', 'high'],
+    ['mail_set_automatic_replies', 'high'],
+    ['calendar_create_event', 'high'],
+    ['security_update_alert', 'high'],
+    ['files_delete', 'high'],
+    ['intune_sync_device', 'low'],
+    ['mail_create_draft', 'low'],
+  ])('rates %s %s', (name, risk) => {
+    // Pinned, so lowering one of these is a deliberate change to this test and not an accident.
+    expect(ratingOf.get(name)).toBe(risk);
   });
 });

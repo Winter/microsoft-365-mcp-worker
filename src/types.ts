@@ -34,6 +34,27 @@ export const ACCESS_DESCRIPTIONS: Record<Access, string> = {
   execute: 'Act on accounts and devices: revoke sessions, block sign-in, reset passwords, assign roles, lock, retire or wipe devices.',
 };
 
+/**
+ * How much harm one call could do if the assistant makes it by mistake, or because something it
+ * read talked it into it. Independent of the access class: two "write" tools can differ a lot.
+ */
+export type Risk = 'low' | 'medium' | 'high' | 'critical';
+
+export const RISK_LEVELS: readonly Risk[] = ['low', 'medium', 'high', 'critical'];
+
+export const RISK_DESCRIPTIONS: Record<Risk, string> = {
+  low: 'Little harm even if misused: reads settings, structure or what everyone in the organization can see, or makes a small change only you notice and can undo at once.',
+  medium:
+    'Misuse exposes confidential information to the assistant, or causes disruption you or an administrator can undo: reading mail, files, chats, logs or personal data; filing, editing, moving or trashing things; signing someone out.',
+  high: "Misuse reaches other people or is slow or impossible to undo: sending as you, rules and replies that keep acting on their own, deleting shared files, changing other people's accounts, groups, licences, devices or security status.",
+  critical: 'Misuse can hand over control of an account or administrator power, switch off a protection, or destroy data beyond recovery.',
+};
+
+/** True when `risk` is at least `floor`. */
+export function atLeast(risk: Risk, floor: Risk): boolean {
+  return RISK_LEVELS.indexOf(risk) >= RISK_LEVELS.indexOf(floor);
+}
+
 /** A feature a connection can be granted: one access class in one category, e.g. "mail.read". */
 export type Feature = `${string}.${Access}`;
 
@@ -54,6 +75,10 @@ export interface Tool {
   profile: Profile;
   category: string;
   access: Access;
+  /** See RISK_DESCRIPTIONS. Set from src/catalog/risk.ts, so every rating can be reviewed in one place. */
+  risk: Risk;
+  /** Why the rating is high or critical. */
+  riskNote?: string;
   title: string;
   description: string;
   /** JSON Schema properties of the arguments. */
@@ -68,6 +93,9 @@ export interface Tool {
   keywords?: string[];
   run(graph: Graph, args: any): Promise<ToolResult>;
 }
+
+/** A tool as its catalogue file defines it, before its risk rating is attached. */
+export type ToolSpec = Omit<Tool, 'risk' | 'riskNote'>;
 
 export interface CategoryInfo {
   profile: Profile;

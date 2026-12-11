@@ -1,6 +1,6 @@
 /**
  * Regenerates the files derived from the catalogue:
- *   - docs/TOOLS.md              every tool, its category, access class and Graph permissions
+ *   - docs/TOOLS.md              every tool, its category, access class, risk and Graph permissions
  *   - permissions.schema.json    editor autocompletion and validation for permissions.json
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATEGORIES, TOOLS } from '../src/catalog/index.ts';
 import { resolvePermissions } from '../src/permissions.ts';
-import { ACCESS_CLASSES, ACCESS_DESCRIPTIONS, PROFILE_INFO, PROFILES } from '../src/types.ts';
+import { ACCESS_CLASSES, ACCESS_DESCRIPTIONS, atLeast, PROFILE_INFO, PROFILES, RISK_DESCRIPTIONS, RISK_LEVELS } from '../src/types.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(await readFile(resolve(ROOT, 'permissions.json'), 'utf8'));
@@ -34,6 +34,18 @@ const lines: string[] = [
       `| \`${access}\` | ${ACCESS_DESCRIPTIONS[access]} | ${PROFILES.map((profile) => TOOLS.filter((tool) => tool.profile === profile && tool.access === access).length).join(' | ')} |`,
   ),
   '',
+  '## Risk',
+  '',
+  'Each tool is also rated by the most harm one call could do if the assistant made it by mistake, or because something it read talked it into it.',
+  'The rating is judged on the worst plausible outcome, and it changes nothing about what may be called: `permissions.json` and the features ticked at sign-in decide that.',
+  'High and critical ratings say why. The ratings are kept in [`src/catalog/risk.ts`](../src/catalog/risk.ts).',
+  '',
+  '| Risk | Meaning | ' + PROFILES.map((profile) => PROFILE_INFO[profile].title).join(' | ') + ' |',
+  '| --- | --- | ' + PROFILES.map(() => '---:').join(' | ') + ' |',
+  ...RISK_LEVELS.map(
+    (risk) => `| ${risk} | ${RISK_DESCRIPTIONS[risk]} | ${PROFILES.map((profile) => TOOLS.filter((tool) => tool.profile === profile && tool.risk === risk).length).join(' | ')} |`,
+  ),
+  '',
 ];
 for (const profile of PROFILES) {
   const categories = CATEGORIES.filter((category) => category.profile === profile);
@@ -54,10 +66,12 @@ for (const profile of PROFILES) {
     '',
   );
   for (const category of categories) {
-    lines.push(`### ${category.name}`, '', `${category.title}. ${category.description}`, '', '| Tool | Access | Default | What it does | Graph permissions |', '| --- | --- | --- | --- | --- |');
+    lines.push(`### ${category.name}`, '', `${category.title}. ${category.description}`, '', '| Tool | Access | Risk | Default | What it does | Graph permissions |', '| --- | --- | --- | --- | --- | --- |');
     for (const tool of TOOLS.filter((entry) => entry.category === category.name)) {
       const state = permissions.tools.get(tool.name)!.enabled ? 'on' : 'off';
-      lines.push(`| \`${tool.name}\` | ${tool.access} | ${state} | ${cell(tool.title)} | ${tool.scopes.length ? tool.scopes.map((scope) => `\`${scope}\``).join(', ') : 'whatever the path needs'} |`);
+      const risk = atLeast(tool.risk, 'high') ? `**${tool.risk}**` : tool.risk;
+      const what = tool.riskNote ? `${cell(tool.title)}. *${cell(tool.riskNote)}*` : cell(tool.title);
+      lines.push(`| \`${tool.name}\` | ${tool.access} | ${risk} | ${state} | ${what} | ${tool.scopes.length ? tool.scopes.map((scope) => `\`${scope}\``).join(', ') : 'whatever the path needs'} |`);
     }
     lines.push('');
   }
@@ -89,7 +103,7 @@ const section = (profile: (typeof PROFILES)[number]) => ({
       type: 'object',
       description: 'Per-tool overrides: true turns a tool on, false turns it off, whatever its category says.',
       additionalProperties: false,
-      properties: Object.fromEntries(TOOLS.filter((tool) => tool.profile === profile).map((tool) => [tool.name, { type: 'boolean', description: `${tool.title} (${tool.category}, ${tool.access})` }])),
+      properties: Object.fromEntries(TOOLS.filter((tool) => tool.profile === profile).map((tool) => [tool.name, { type: 'boolean', description: `${tool.title} (${tool.category}, ${tool.access}, ${tool.risk} risk)` }])),
     },
   },
 });

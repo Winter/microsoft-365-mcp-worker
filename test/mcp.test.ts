@@ -58,6 +58,16 @@ describe('listTools', () => {
     expect(admin).toHaveLength(1 + TOOLS.filter((tool) => tool.profile === 'admin').length);
   });
 
+  it('tags every tool with its risk, and says why when it is high or critical', () => {
+    const config = testConfig({ toolMode: 'full' });
+    const tools = listTools(config, grantFor(config, 'admin'));
+    expect(tools.find((tool) => tool.name === 'users_list')!.description).toMatch(/\[read, medium risk\]$/);
+    const reset = tools.find((tool) => tool.name === 'users_reset_password')!.description;
+    expect(reset).toMatch(/Risk: Hands the assistant a working password.*\[execute, critical risk\]$/);
+    const compact = listTools(testConfig(), grantFor(testConfig(), 'user'));
+    expect(compact.find((tool) => tool.name === 'm365_find_tools')).toBeDefined();
+  });
+
   it('gives every listed tool a closed schema and honest hints', () => {
     const config = testConfig({ toolMode: 'full' });
     for (const profile of ['user', 'admin'] as const) {
@@ -74,7 +84,8 @@ describe('finding and describing tools', () => {
   it('gives an overview with no arguments, without calling Microsoft', async () => {
     const { text, calls } = await run('m365_find_tools', {});
     expect(text).toContain('Signed in as Alice Example <alice@contoso.example>');
-    expect(text).toMatch(/mail: \d+ tools \(read, write, send, delete\)/);
+    expect(text).toMatch(/mail: \d+ tools \(read, write, send, delete; up to high risk\)/);
+    expect(text).toMatch(/people: \d+ tools \(read; up to low risk\)/);
     expect(text).not.toContain('users:');
     expect(calls).toEqual([]);
   });
@@ -82,7 +93,7 @@ describe('finding and describing tools', () => {
   it('shows only the tools the connection may call, and says why the others are missing', async () => {
     const { text } = await run('m365_find_tools', { query: 'send email' }, undefined, { features: ['mail.read'] });
     expect(text).toContain('Matching but not available to this connection');
-    expect(text).toMatch(/mail_send \[send\]: this connection was not granted "mail.send"/);
+    expect(text).toMatch(/mail_send \[send, high risk\]: this connection was not granted "mail.send"/);
     expect(text).not.toMatch(/^\s+mail_send\(/m);
   });
 
@@ -98,13 +109,15 @@ describe('finding and describing tools', () => {
   it('filters by category and access', async () => {
     const { text } = await run('m365_find_tools', { category: 'mail', access: 'delete', limit: 40 });
     const found = [...text.matchAll(/^\s+(\w+)\(/gm)].map((match) => match[1]);
+    expect(text).toMatch(/mail_trash_messages\(messageIds\*\) \[delete, medium risk\]/);
     expect(found.sort()).toEqual(TOOLS.filter((tool) => tool.category === 'mail' && tool.access === 'delete').map((tool) => tool.name).sort());
   });
 
   it('describes a tool with its full schema, and warns when the sign-in lacks a permission', async () => {
     const described = await run('m365_describe_tool', { name: 'mail_send' }, undefined, { scopes: ['Mail.Read', 'User.Read'] });
     const body = JSON.parse(described.text);
-    expect(body).toMatchObject({ name: 'mail_send', access: 'send', category: 'mail' });
+    expect(body).toMatchObject({ name: 'mail_send', access: 'send', risk: 'high', category: 'mail' });
+    expect(body.riskMeaning).toContain('Sends as you');
     expect(body.arguments.required).toEqual(['to', 'subject', 'body']);
     expect(body.warning).toContain('Mail.Send');
     expect(JSON.parse((await run('m365_describe_tool', { name: 'mail_send' }, undefined, { scopes: ['Mail.Send'] })).text).warning).toBeUndefined();
@@ -114,9 +127,9 @@ describe('finding and describing tools', () => {
     const { text } = await run('m365_connection', { includeUnavailable: true }, undefined, { features: ['mail.read'], scopes: ['Mail.Read'], config: { readOnly: true } });
     expect(text).toContain('Features granted to this connection: mail.read.');
     expect(text).toContain('(the server is in read-only mode)');
-    expect(text).toContain('+ mail_search (read)');
-    expect(text).toMatch(/- mail_send \(send\): switched off on this server \(READ_ONLY is on/);
-    expect(text).toMatch(/- calendar_list_events \(read\): this connection was not granted "calendar.read"/);
+    expect(text).toContain('+ mail_search (read, medium risk)');
+    expect(text).toMatch(/- mail_send \(send, high risk\): switched off on this server \(READ_ONLY is on/);
+    expect(text).toMatch(/- calendar_list_events \(read, medium risk\): this connection was not granted "calendar.read"/);
   });
 });
 
@@ -126,7 +139,7 @@ describe('the checks before anything reaches Microsoft', () => {
     expect(result.isError).toBe(true);
     expect(text).toContain('needs the feature "mail.send"');
     expect(calls).toEqual([]);
-    expect(audits().at(-1)).toMatchObject({ event: 'tool_call', tool: 'mail_send', outcome: 'denied', reason: 'grant', user: ME.upn, endpoint: 'user' });
+    expect(audits().at(-1)).toMatchObject({ event: 'tool_call', tool: 'mail_send', risk: 'high', outcome: 'denied', reason: 'grant', user: ME.upn, endpoint: 'user' });
   });
 
   it('refuses a tool the operator switched off, even when the connection holds the feature', async () => {

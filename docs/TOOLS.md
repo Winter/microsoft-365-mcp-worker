@@ -15,6 +15,19 @@ on top of that, each person ticks at sign-in which features their own connection
 | `delete` | Remove things: move mail to Deleted Items, files to the recycle bin; for administrators, delete users and groups. | 6 | 3 |
 | `execute` | Act on accounts and devices: revoke sessions, block sign-in, reset passwords, assign roles, lock, retire or wipe devices. | 0 | 13 |
 
+## Risk
+
+Each tool is also rated by the most harm one call could do if the assistant made it by mistake, or because something it read talked it into it.
+The rating is judged on the worst plausible outcome, and it changes nothing about what may be called: `permissions.json` and the features ticked at sign-in decide that.
+High and critical ratings say why. The ratings are kept in [`src/catalog/risk.ts`](../src/catalog/risk.ts).
+
+| Risk | Meaning | Microsoft 365 | Microsoft 365 Admin |
+| --- | --- | ---: | ---: |
+| low | Little harm even if misused: reads settings, structure or what everyone in the organization can see, or makes a small change only you notice and can undo at once. | 26 | 34 |
+| medium | Misuse exposes confidential information to the assistant, or causes disruption you or an administrator can undo: reading mail, files, chats, logs or personal data; filing, editing, moving or trashing things; signing someone out. | 21 | 26 |
+| high | Misuse reaches other people or is slow or impossible to undo: sending as you, rules and replies that keep acting on their own, deleting shared files, changing other people's accounts, groups, licences, devices or security status. | 14 | 14 |
+| critical | Misuse can hand over control of an account or administrator power, switch off a protection, or destroy data beyond recovery. | 0 | 7 |
+
 ## Microsoft 365 (`/mcp`)
 
 Your own mail, calendar, files and Teams.
@@ -31,97 +44,97 @@ Your own mail, calendar, files and Teams.
 
 Outlook mail. Your mailbox: messages, drafts, folders, categories, inbox rules and automatic replies.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `mail_search` | read | on | Search mail | `Mail.Read` |
-| `mail_get_message` | read | on | Read a message | `Mail.Read` |
-| `mail_list_thread` | read | on | List the messages of a conversation | `Mail.Read` |
-| `mail_get_attachment` | read | on | Read a mail attachment | `Mail.Read` |
-| `mail_list_folders` | read | on | List mail folders | `Mail.Read` |
-| `mail_list_categories` | read | on | List mail categories | `MailboxSettings.Read` |
-| `mail_list_rules` | read | on | List inbox rules | `MailboxSettings.Read` |
-| `mail_get_automatic_replies` | read | on | Show automatic replies | `MailboxSettings.Read` |
-| `mail_create_draft` | write | on | Create a draft | `Mail.ReadWrite` |
-| `mail_create_reply_draft` | write | on | Draft a reply or a forward | `Mail.ReadWrite` |
-| `mail_update_draft` | write | on | Change a draft | `Mail.ReadWrite` |
-| `mail_update_messages` | write | on | File, tag, flag or mark messages | `Mail.ReadWrite` |
-| `mail_restore_messages` | write | on | Move messages out of Deleted Items | `Mail.ReadWrite` |
-| `mail_create_folder` | write | on | Create a mail folder | `Mail.ReadWrite` |
-| `mail_create_category` | write | on | Create a mail category | `MailboxSettings.ReadWrite` |
-| `mail_update_category` | write | on | Change a category colour | `MailboxSettings.ReadWrite` |
-| `mail_create_rule` | write | on | Create an inbox rule | `MailboxSettings.ReadWrite` |
-| `mail_set_automatic_replies` | write | on | Turn automatic replies on or off | `MailboxSettings.ReadWrite` |
-| `mail_send` | send | on | Send an email | `Mail.Send` |
-| `mail_send_draft` | send | on | Send a draft | `Mail.Send`, `Mail.Read` |
-| `mail_reply` | send | on | Reply to a message | `Mail.Send` |
-| `mail_forward` | send | on | Forward a message | `Mail.Send` |
-| `mail_trash_messages` | delete | on | Move messages to Deleted Items | `Mail.ReadWrite` |
-| `mail_trash_thread` | delete | on | Move a conversation to Deleted Items | `Mail.ReadWrite` |
-| `mail_delete_category` | delete | on | Delete a mail category | `MailboxSettings.ReadWrite` |
-| `mail_delete_rule` | delete | on | Delete an inbox rule | `MailboxSettings.ReadWrite` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `mail_search` | read | medium | on | Search mail | `Mail.Read` |
+| `mail_get_message` | read | medium | on | Read a message | `Mail.Read` |
+| `mail_list_thread` | read | medium | on | List the messages of a conversation | `Mail.Read` |
+| `mail_get_attachment` | read | medium | on | Read a mail attachment | `Mail.Read` |
+| `mail_list_folders` | read | low | on | List mail folders | `Mail.Read` |
+| `mail_list_categories` | read | low | on | List mail categories | `MailboxSettings.Read` |
+| `mail_list_rules` | read | low | on | List inbox rules | `MailboxSettings.Read` |
+| `mail_get_automatic_replies` | read | low | on | Show automatic replies | `MailboxSettings.Read` |
+| `mail_create_draft` | write | low | on | Create a draft | `Mail.ReadWrite` |
+| `mail_create_reply_draft` | write | low | on | Draft a reply or a forward | `Mail.ReadWrite` |
+| `mail_update_draft` | write | low | on | Change a draft | `Mail.ReadWrite` |
+| `mail_update_messages` | write | medium | on | File, tag, flag or mark messages | `Mail.ReadWrite` |
+| `mail_restore_messages` | write | medium | on | Move messages out of Deleted Items | `Mail.ReadWrite` |
+| `mail_create_folder` | write | low | on | Create a mail folder | `Mail.ReadWrite` |
+| `mail_create_category` | write | low | on | Create a mail category | `MailboxSettings.ReadWrite` |
+| `mail_update_category` | write | low | on | Change a category colour | `MailboxSettings.ReadWrite` |
+| `mail_create_rule` | write | **high** | on | Create an inbox rule. *Keeps acting on every new message with nobody watching: it can quietly file away or mark as read mail you would want to see.* | `MailboxSettings.ReadWrite` |
+| `mail_set_automatic_replies` | write | **high** | on | Turn automatic replies on or off. *Replies on its own to everyone who writes to you, including people outside the organization when externalAudience allows, until it is turned off.* | `MailboxSettings.ReadWrite` |
+| `mail_send` | send | **high** | on | Send an email. *Sends as you, at once, to any address inside or outside the organization. It cannot be taken back.* | `Mail.Send` |
+| `mail_send_draft` | send | **high** | on | Send a draft. *Sends as you, at once, to whoever the draft is addressed to, inside or outside the organization. It cannot be taken back.* | `Mail.Send`, `Mail.Read` |
+| `mail_reply` | send | **high** | on | Reply to a message. *Sends as you, at once, to the sender, or to everyone on the message. It cannot be taken back.* | `Mail.Send` |
+| `mail_forward` | send | **high** | on | Forward a message. *Sends as you, at once, with the original attachments, to any address inside or outside the organization. It cannot be taken back.* | `Mail.Send` |
+| `mail_trash_messages` | delete | medium | on | Move messages to Deleted Items | `Mail.ReadWrite` |
+| `mail_trash_thread` | delete | medium | on | Move a conversation to Deleted Items | `Mail.ReadWrite` |
+| `mail_delete_category` | delete | low | on | Delete a mail category | `MailboxSettings.ReadWrite` |
+| `mail_delete_rule` | delete | medium | on | Delete an inbox rule | `MailboxSettings.ReadWrite` |
 
 ### calendar
 
 Calendar. Your calendar and those shared with you: events, availability and invitations.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `calendar_list_events` | read | on | List calendar events | `Calendars.Read` |
-| `calendar_get_event` | read | on | Read an event | `Calendars.Read` |
-| `calendar_list_calendars` | read | on | List calendars | `Calendars.Read` |
-| `calendar_find_meeting_times` | read | on | Find times when everyone is free | `Calendars.Read.Shared` |
-| `calendar_get_schedule` | read | on | Show free and busy times | `Calendars.Read` |
-| `calendar_create_event` | write | on | Create an event | `Calendars.ReadWrite` |
-| `calendar_update_event` | write | on | Change an event | `Calendars.ReadWrite` |
-| `calendar_respond_to_event` | send | on | Answer a meeting invitation | `Calendars.ReadWrite` |
-| `calendar_delete_event` | delete | on | Delete or cancel an event | `Calendars.ReadWrite` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `calendar_list_events` | read | medium | on | List calendar events | `Calendars.Read` |
+| `calendar_get_event` | read | medium | on | Read an event | `Calendars.Read` |
+| `calendar_list_calendars` | read | low | on | List calendars | `Calendars.Read` |
+| `calendar_find_meeting_times` | read | low | on | Find times when everyone is free | `Calendars.Read.Shared` |
+| `calendar_get_schedule` | read | low | on | Show free and busy times | `Calendars.Read` |
+| `calendar_create_event` | write | **high** | on | Create an event. *Sends an invitation, as you and at once, to every attendee, inside or outside the organization.* | `Calendars.ReadWrite` |
+| `calendar_update_event` | write | **high** | on | Change an event. *Sends an update, as you and at once, to every attendee of a meeting you organize, and can invite new people.* | `Calendars.ReadWrite` |
+| `calendar_respond_to_event` | send | **high** | on | Answer a meeting invitation. *Sends as you, at once, to the organizer, with any comment, and the organizer may be outside the organization. It cannot be taken back.* | `Calendars.ReadWrite` |
+| `calendar_delete_event` | delete | **high** | on | Delete or cancel an event. *Sends a cancellation to every attendee of a meeting you organize, which cannot be taken back.* | `Calendars.ReadWrite` |
 
 ### files
 
 OneDrive and SharePoint. Files and folders you can open in OneDrive and SharePoint.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `files_search` | read | on | Search files | `Files.Read.All`, `Sites.Read.All` |
-| `files_search_sites` | read | on | Find SharePoint sites | `Sites.Read.All` |
-| `files_list_drives` | read | on | List drives | `Files.Read.All`, `Sites.Read.All` |
-| `files_list_children` | read | on | List a folder | `Files.Read.All`, `Sites.Read.All` |
-| `files_get_item` | read | on | Show a file or folder | `Files.Read.All`, `Sites.Read.All` |
-| `files_read` | read | on | Read a file | `Files.Read.All`, `Sites.Read.All` |
-| `files_upload` | write | on | Upload a new file | `Files.ReadWrite.All` |
-| `files_update_content` | write | on | Replace a file's content | `Files.ReadWrite.All` |
-| `files_create_folder` | write | on | Create a folder | `Files.ReadWrite.All` |
-| `files_move` | write | on | Move or rename a file or folder | `Files.ReadWrite.All` |
-| `files_copy` | write | on | Copy a file or folder | `Files.ReadWrite.All` |
-| `files_delete` | delete | on | Delete a file or folder | `Files.ReadWrite.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `files_search` | read | medium | on | Search files | `Files.Read.All`, `Sites.Read.All` |
+| `files_search_sites` | read | low | on | Find SharePoint sites | `Sites.Read.All` |
+| `files_list_drives` | read | low | on | List drives | `Files.Read.All`, `Sites.Read.All` |
+| `files_list_children` | read | low | on | List a folder | `Files.Read.All`, `Sites.Read.All` |
+| `files_get_item` | read | low | on | Show a file or folder | `Files.Read.All`, `Sites.Read.All` |
+| `files_read` | read | medium | on | Read a file | `Files.Read.All`, `Sites.Read.All` |
+| `files_upload` | write | medium | on | Upload a new file | `Files.ReadWrite.All` |
+| `files_update_content` | write | medium | on | Replace a file's content | `Files.ReadWrite.All` |
+| `files_create_folder` | write | low | on | Create a folder | `Files.ReadWrite.All` |
+| `files_move` | write | medium | on | Move or rename a file or folder | `Files.ReadWrite.All` |
+| `files_copy` | write | medium | on | Copy a file or folder | `Files.ReadWrite.All` |
+| `files_delete` | delete | **high** | on | Delete a file or folder. *Can remove a whole folder tree from a shared library, for everyone who works in it, until someone restores it from the recycle bin.* | `Files.ReadWrite.All` |
 
 ### teams
 
 Teams. Your teams, channels and chats, and the messages in them.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `teams_list_teams` | read | on | List your teams | `Team.ReadBasic.All` |
-| `teams_list_channels` | read | on | List the channels of a team | `Channel.ReadBasic.All` |
-| `teams_list_channel_messages` | read | on | Read a channel | `ChannelMessage.Read.All` |
-| `teams_list_chats` | read | on | List your chats | `Chat.Read` |
-| `teams_list_chat_messages` | read | on | Read a chat | `Chat.Read` |
-| `teams_search_messages` | read | on | Search Teams messages | `Chat.Read`, `ChannelMessage.Read.All` |
-| `teams_create_chat` | write | on | Start a chat | `Chat.Create` |
-| `teams_send_chat_message` | send | on | Send a chat message | `ChatMessage.Send` |
-| `teams_send_channel_message` | send | on | Post to a channel | `ChannelMessage.Send` |
-| `teams_reply_to_channel_message` | send | on | Reply to a channel post | `ChannelMessage.Send` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `teams_list_teams` | read | low | on | List your teams | `Team.ReadBasic.All` |
+| `teams_list_channels` | read | low | on | List the channels of a team | `Channel.ReadBasic.All` |
+| `teams_list_channel_messages` | read | medium | on | Read a channel | `ChannelMessage.Read.All` |
+| `teams_list_chats` | read | medium | on | List your chats | `Chat.Read` |
+| `teams_list_chat_messages` | read | medium | on | Read a chat | `Chat.Read` |
+| `teams_search_messages` | read | medium | on | Search Teams messages | `Chat.Read`, `ChannelMessage.Read.All` |
+| `teams_create_chat` | write | low | on | Start a chat | `Chat.Create` |
+| `teams_send_chat_message` | send | **high** | on | Send a chat message. *Sends as you, at once, to everyone in the chat. It cannot be taken back.* | `ChatMessage.Send` |
+| `teams_send_channel_message` | send | **high** | on | Post to a channel. *Sends as you, at once, to everyone who can see the channel. It cannot be taken back.* | `ChannelMessage.Send` |
+| `teams_reply_to_channel_message` | send | **high** | on | Reply to a channel post. *Sends as you, at once, to everyone who can see the channel. It cannot be taken back.* | `ChannelMessage.Send` |
 
 ### people
 
 People. Your own profile, the people you work with and the company directory.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `profile_get_me` | read | on | Show who is signed in | `User.Read` |
-| `people_search` | read | on | Find people you work with | `People.Read` |
-| `people_search_directory` | read | on | Search the company directory | `User.ReadBasic.All` |
-| `people_get_user` | read | on | Show a colleague | `User.ReadBasic.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `profile_get_me` | read | low | on | Show who is signed in | `User.Read` |
+| `people_search` | read | low | on | Find people you work with | `People.Read` |
+| `people_search_directory` | read | low | on | Search the company directory | `User.ReadBasic.All` |
+| `people_get_user` | read | low | on | Show a colleague | `User.ReadBasic.All` |
 
 ## Microsoft 365 Admin (`/admin/mcp`)
 
@@ -147,170 +160,170 @@ Tenant administration: users, groups, devices, sign-in logs, security.
 
 Users. User accounts: profiles, licences, sign-in methods, sign-in state and passwords.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `users_list` | read | on | List or search users | `User.Read.All` |
-| `users_get` | read | on | Show a user | `User.Read.All` |
-| `users_list_memberships` | read | on | List what a user belongs to | `User.Read.All`, `GroupMember.Read.All` |
-| `users_list_licenses` | read | on | List a user's licences | `User.Read.All` |
-| `users_list_auth_methods` | read | on | List a user's sign-in methods | `UserAuthenticationMethod.Read.All` |
-| `users_list_devices` | read | on | List a user's devices | `User.Read.All`, `Device.Read.All` |
-| `users_list_deleted` | read | on | List deleted users | `User.Read.All` |
-| `users_create` | write | off | Create a user | `User.ReadWrite.All` |
-| `users_update` | write | off | Update a user's profile | `User.ReadWrite.All` |
-| `users_assign_licenses` | write | off | Assign or remove licences | `User.ReadWrite.All` |
-| `users_restore` | write | off | Restore a deleted user | `User.ReadWrite.All` |
-| `users_delete` | delete | off | Delete a user | `User.ReadWrite.All` |
-| `users_revoke_sessions` | execute | off | Sign a user out everywhere | `User.ReadWrite.All` |
-| `users_set_account_enabled` | execute | off | Block or unblock sign-in | `User.ReadWrite.All` |
-| `users_reset_password` | execute | off | Reset a user's password | `User-PasswordProfile.ReadWrite.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `users_list` | read | medium | on | List or search users | `User.Read.All` |
+| `users_get` | read | medium | on | Show a user | `User.Read.All` |
+| `users_list_memberships` | read | low | on | List what a user belongs to | `User.Read.All`, `GroupMember.Read.All` |
+| `users_list_licenses` | read | low | on | List a user's licences | `User.Read.All` |
+| `users_list_auth_methods` | read | medium | on | List a user's sign-in methods | `UserAuthenticationMethod.Read.All` |
+| `users_list_devices` | read | low | on | List a user's devices | `User.Read.All`, `Device.Read.All` |
+| `users_list_deleted` | read | medium | on | List deleted users | `User.Read.All` |
+| `users_create` | write | **high** | off | Create a user. *Creates an account that can sign in, and hands its temporary password to the assistant.* | `User.ReadWrite.All` |
+| `users_update` | write | **high** | off | Update a user's profile. *Changes another person's profile and manager, and fields such as department can move them into or out of dynamic groups and the access those groups carry.* | `User.ReadWrite.All` |
+| `users_assign_licenses` | write | **high** | off | Assign or remove licences. *Removing a licence cuts a person off from the services it covers, such as their mailbox or Teams.* | `User.ReadWrite.All` |
+| `users_restore` | write | **high** | off | Restore a deleted user. *Gives a deleted account back its sign-in, mailbox, files and group memberships, including whatever access they carried.* | `User.ReadWrite.All` |
+| `users_delete` | delete | **high** | off | Delete a user. *Cuts a person off from everything at once. An administrator can restore the account within 30 days; after that it is gone.* | `User.ReadWrite.All` |
+| `users_revoke_sessions` | execute | medium | off | Sign a user out everywhere | `User.ReadWrite.All` |
+| `users_set_account_enabled` | execute | **high** | off | Block or unblock sign-in. *Blocking stops a person signing in anywhere until an administrator lets them back; unblocking lets in an account that may have been blocked for a reason.* | `User.ReadWrite.All` |
+| `users_reset_password` | execute | **critical** | off | Reset a user's password. *Hands the assistant a working password for someone else's account, an administrator's included.* | `User-PasswordProfile.ReadWrite.All` |
 
 ### groups
 
 Groups. Security groups, Microsoft 365 groups and their members.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `groups_list` | read | on | List or search groups | `Group.Read.All` |
-| `groups_get` | read | on | Show a group | `Group.Read.All` |
-| `groups_list_members` | read | on | List the members of a group | `GroupMember.Read.All` |
-| `groups_list_owners` | read | on | List the owners of a group | `GroupMember.Read.All` |
-| `groups_create` | write | off | Create a group | `Group.ReadWrite.All` |
-| `groups_update` | write | off | Update a group | `Group.ReadWrite.All` |
-| `groups_add_members` | write | off | Add members or owners to a group | `GroupMember.ReadWrite.All` |
-| `groups_remove_members` | write | off | Remove members or owners from a group | `GroupMember.ReadWrite.All` |
-| `groups_delete` | delete | off | Delete a group | `Group.ReadWrite.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `groups_list` | read | low | on | List or search groups | `Group.Read.All` |
+| `groups_get` | read | low | on | Show a group | `Group.Read.All` |
+| `groups_list_members` | read | low | on | List the members of a group | `GroupMember.Read.All` |
+| `groups_list_owners` | read | low | on | List the owners of a group | `GroupMember.Read.All` |
+| `groups_create` | write | medium | off | Create a group | `Group.ReadWrite.All` |
+| `groups_update` | write | **high** | off | Update a group. *Making a Microsoft 365 group public opens its conversations and files to the whole organization.* | `Group.ReadWrite.All` |
+| `groups_add_members` | write | **critical** | off | Add members or owners to a group. *Gives whatever the group grants: app access, licences, shared files, exclusion from conditional access policies or, for role-assignable groups, administrator roles.* | `GroupMember.ReadWrite.All` |
+| `groups_remove_members` | write | **high** | off | Remove members or owners from a group. *Takes away whatever the group grants, and taking someone out of a group a policy applies to takes them out of that policy too.* | `GroupMember.ReadWrite.All` |
+| `groups_delete` | delete | **critical** | off | Delete a group. *A security group is gone at once and for good, with every access and policy that referred to it; a Microsoft 365 group takes its team, mailbox and site with it.* | `Group.ReadWrite.All` |
 
 ### roles
 
 Administrator roles. Entra ID roles: who holds them and who is eligible.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `roles_list_definitions` | read | on | List directory roles | `RoleManagement.Read.Directory` |
-| `roles_list_assignments` | read | on | List who holds which role | `RoleManagement.Read.Directory` |
-| `roles_list_eligible` | read | on | List who is eligible for which role | `RoleManagement.Read.Directory` |
-| `roles_assign` | execute | off | Assign a directory role | `RoleManagement.ReadWrite.Directory` |
-| `roles_remove_assignment` | execute | off | Remove a role assignment | `RoleManagement.ReadWrite.Directory` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `roles_list_definitions` | read | low | on | List directory roles | `RoleManagement.Read.Directory` |
+| `roles_list_assignments` | read | medium | on | List who holds which role | `RoleManagement.Read.Directory` |
+| `roles_list_eligible` | read | medium | on | List who is eligible for which role | `RoleManagement.Read.Directory` |
+| `roles_assign` | execute | **critical** | off | Assign a directory role. *Grants standing administrator power, active at once.* | `RoleManagement.ReadWrite.Directory` |
+| `roles_remove_assignment` | execute | **high** | off | Remove a role assignment. *Takes administrator power away at once, possibly from the people who need it to respond to an incident.* | `RoleManagement.ReadWrite.Directory` |
 
 ### tenant
 
 Tenant. The organization, its domains and the licences it owns.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `tenant_get_organization` | read | on | Show the tenant | `Organization.Read.All` |
-| `tenant_list_domains` | read | on | List domains | `Domain.Read.All` |
-| `tenant_list_licenses` | read | on | List licences the tenant owns | `Organization.Read.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `tenant_get_organization` | read | low | on | Show the tenant | `Organization.Read.All` |
+| `tenant_list_domains` | read | low | on | List domains | `Domain.Read.All` |
+| `tenant_list_licenses` | read | low | on | List licences the tenant owns | `Organization.Read.All` |
 
 ### devices
 
 Directory devices. Devices registered or joined in Entra ID.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `devices_list` | read | on | List or search directory devices | `Device.Read.All` |
-| `devices_get` | read | on | Show a directory device | `Device.Read.All` |
-| `devices_list_users` | read | on | List who uses a device | `Device.Read.All`, `User.Read.All` |
-| `devices_set_enabled` | execute | off | Enable or disable a directory device | `Directory.AccessAsUser.All` |
-| `devices_delete` | delete | off | Delete a directory device | `Directory.AccessAsUser.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `devices_list` | read | low | on | List or search directory devices | `Device.Read.All` |
+| `devices_get` | read | low | on | Show a directory device | `Device.Read.All` |
+| `devices_list_users` | read | low | on | List who uses a device | `Device.Read.All`, `User.Read.All` |
+| `devices_set_enabled` | execute | **high** | off | Enable or disable a directory device. *A disabled device can no longer be used to sign in or to meet device-based conditional access, which can lock its user out.* | `Directory.AccessAsUser.All` |
+| `devices_delete` | delete | **critical** | off | Delete a directory device. *Cannot be undone, and the BitLocker recovery keys stored with the device are lost with it.* | `Directory.AccessAsUser.All` |
 
 ### intune
 
 Intune. Managed devices, compliance, configuration and apps.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `intune_list_devices` | read | on | List Intune devices | `DeviceManagementManagedDevices.Read.All` |
-| `intune_get_device` | read | on | Show an Intune device | `DeviceManagementManagedDevices.Read.All` |
-| `intune_list_compliance_policies` | read | on | List compliance policies | `DeviceManagementConfiguration.Read.All` |
-| `intune_list_configuration_profiles` | read | on | List configuration profiles | `DeviceManagementConfiguration.Read.All` |
-| `intune_get_compliance_summary` | read | on | Show the compliance summary | `DeviceManagementConfiguration.Read.All` |
-| `intune_list_apps` | read | on | List Intune apps | `DeviceManagementApps.Read.All` |
-| `intune_list_detected_apps` | read | on | List software found on devices | `DeviceManagementManagedDevices.Read.All` |
-| `intune_sync_device` | execute | off | Ask a device to check in | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
-| `intune_reboot_device` | execute | off | Restart a device | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
-| `intune_lock_device` | execute | off | Lock a device | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
-| `intune_retire_device` | execute | off | Retire a device | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
-| `intune_wipe_device` | execute | off | Wipe a device | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `intune_list_devices` | read | low | on | List Intune devices | `DeviceManagementManagedDevices.Read.All` |
+| `intune_get_device` | read | low | on | Show an Intune device | `DeviceManagementManagedDevices.Read.All` |
+| `intune_list_compliance_policies` | read | low | on | List compliance policies | `DeviceManagementConfiguration.Read.All` |
+| `intune_list_configuration_profiles` | read | low | on | List configuration profiles | `DeviceManagementConfiguration.Read.All` |
+| `intune_get_compliance_summary` | read | low | on | Show the compliance summary | `DeviceManagementConfiguration.Read.All` |
+| `intune_list_apps` | read | low | on | List Intune apps | `DeviceManagementApps.Read.All` |
+| `intune_list_detected_apps` | read | low | on | List software found on devices | `DeviceManagementManagedDevices.Read.All` |
+| `intune_sync_device` | execute | low | off | Ask a device to check in | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
+| `intune_reboot_device` | execute | medium | off | Restart a device | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
+| `intune_lock_device` | execute | medium | off | Lock a device | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
+| `intune_retire_device` | execute | **high** | off | Retire a device. *Removes company data, apps and management from the device, and cannot be undone.* | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
+| `intune_wipe_device` | execute | **critical** | off | Wipe a device. *Erases everything on the device, company and personal data alike, beyond recovery.* | `DeviceManagementManagedDevices.PrivilegedOperations.All` |
 
 ### apps
 
 Applications. App registrations, enterprise applications and the permissions granted to them.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `apps_list_applications` | read | on | List app registrations | `Application.Read.All` |
-| `apps_get_application` | read | on | Show an app registration | `Application.Read.All` |
-| `apps_list_service_principals` | read | on | List enterprise applications | `Application.Read.All` |
-| `apps_get_service_principal` | read | on | Show an enterprise application | `Application.Read.All` |
-| `apps_list_permission_grants` | read | on | List delegated permission grants | `Directory.Read.All` |
-| `apps_list_app_role_assignments` | read | on | List application permissions and assignments | `Application.Read.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `apps_list_applications` | read | low | on | List app registrations | `Application.Read.All` |
+| `apps_get_application` | read | low | on | Show an app registration | `Application.Read.All` |
+| `apps_list_service_principals` | read | low | on | List enterprise applications | `Application.Read.All` |
+| `apps_get_service_principal` | read | low | on | Show an enterprise application | `Application.Read.All` |
+| `apps_list_permission_grants` | read | medium | on | List delegated permission grants | `Directory.Read.All` |
+| `apps_list_app_role_assignments` | read | low | on | List application permissions and assignments | `Application.Read.All` |
 
 ### policies
 
 Identity policies. Conditional access, named locations, authentication methods and tenant defaults.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `policies_list_conditional_access` | read | on | List conditional access policies | `Policy.Read.All` |
-| `policies_get_conditional_access` | read | on | Show a conditional access policy | `Policy.Read.All` |
-| `policies_list_named_locations` | read | on | List named locations | `Policy.Read.All` |
-| `policies_get_authorization_policy` | read | on | Show the authorization policy | `Policy.Read.All` |
-| `policies_get_auth_methods_policy` | read | on | Show the authentication methods policy | `Policy.Read.All` |
-| `policies_get_security_defaults` | read | on | Show whether security defaults are on | `Policy.Read.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `policies_list_conditional_access` | read | medium | on | List conditional access policies | `Policy.Read.All` |
+| `policies_get_conditional_access` | read | medium | on | Show a conditional access policy | `Policy.Read.All` |
+| `policies_list_named_locations` | read | medium | on | List named locations | `Policy.Read.All` |
+| `policies_get_authorization_policy` | read | low | on | Show the authorization policy | `Policy.Read.All` |
+| `policies_get_auth_methods_policy` | read | low | on | Show the authentication methods policy | `Policy.Read.All` |
+| `policies_get_security_defaults` | read | low | on | Show whether security defaults are on | `Policy.Read.All` |
 
 ### audit
 
 Sign-in and audit logs. Who signed in and who changed what in Entra ID.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `audit_list_sign_ins` | read | on | Search the sign-in log | `AuditLog.Read.All` |
-| `audit_list_directory_audits` | read | on | Search the directory audit log | `AuditLog.Read.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `audit_list_sign_ins` | read | medium | on | Search the sign-in log | `AuditLog.Read.All` |
+| `audit_list_directory_audits` | read | medium | on | Search the directory audit log | `AuditLog.Read.All` |
 
 ### security
 
 Security. Defender alerts and incidents, Entra ID Protection risk, Secure Score, advanced hunting.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `security_list_alerts` | read | on | List security alerts | `SecurityAlert.Read.All` |
-| `security_get_alert` | read | on | Show a security alert | `SecurityAlert.Read.All` |
-| `security_list_incidents` | read | on | List security incidents | `SecurityIncident.Read.All` |
-| `security_get_incident` | read | on | Show a security incident | `SecurityIncident.Read.All` |
-| `security_list_risky_users` | read | on | List risky users | `IdentityRiskyUser.Read.All` |
-| `security_list_risk_detections` | read | on | List risk detections | `IdentityRiskEvent.Read.All` |
-| `security_get_secure_score` | read | on | Show the Secure Score | `SecurityEvents.Read.All` |
-| `security_run_hunting_query` | read | on | Run an advanced hunting query | `ThreatHunting.Read.All` |
-| `security_update_alert` | write | off | Triage a security alert | `SecurityAlert.ReadWrite.All` |
-| `security_update_incident` | write | off | Triage a security incident | `SecurityIncident.ReadWrite.All` |
-| `security_confirm_users_compromised` | execute | off | Mark users as compromised | `IdentityRiskyUser.ReadWrite.All` |
-| `security_dismiss_user_risk` | execute | off | Dismiss user risk | `IdentityRiskyUser.ReadWrite.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `security_list_alerts` | read | medium | on | List security alerts | `SecurityAlert.Read.All` |
+| `security_get_alert` | read | medium | on | Show a security alert | `SecurityAlert.Read.All` |
+| `security_list_incidents` | read | medium | on | List security incidents | `SecurityIncident.Read.All` |
+| `security_get_incident` | read | medium | on | Show a security incident | `SecurityIncident.Read.All` |
+| `security_list_risky_users` | read | medium | on | List risky users | `IdentityRiskyUser.Read.All` |
+| `security_list_risk_detections` | read | medium | on | List risk detections | `IdentityRiskEvent.Read.All` |
+| `security_get_secure_score` | read | low | on | Show the Secure Score | `SecurityEvents.Read.All` |
+| `security_run_hunting_query` | read | medium | on | Run an advanced hunting query | `ThreatHunting.Read.All` |
+| `security_update_alert` | write | **high** | off | Triage a security alert. *Closing an alert or calling it a false positive can hide a real attack from whoever watches the alerts, and alert evidence can be written by an attacker to ask for exactly that.* | `SecurityAlert.ReadWrite.All` |
+| `security_update_incident` | write | **high** | off | Triage a security incident. *Closing an incident or calling it a false positive can hide a real attack from whoever watches the incidents, and its evidence can be written by an attacker to ask for exactly that.* | `SecurityIncident.ReadWrite.All` |
+| `security_confirm_users_compromised` | execute | **high** | off | Mark users as compromised. *Sets the users' risk to high, so risk-based policies block them or force a password change.* | `IdentityRiskyUser.ReadWrite.All` |
+| `security_dismiss_user_risk` | execute | **critical** | off | Dismiss user risk. *Switches off risk-based protection for these accounts; if the risk was real, that lets back in whoever compromised them.* | `IdentityRiskyUser.ReadWrite.All` |
 
 ### service
 
 Service health. Microsoft 365 service health, incidents and message centre posts.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `service_list_health` | read | on | Show Microsoft 365 service health | `ServiceHealth.Read.All` |
-| `service_list_issues` | read | on | List service incidents and advisories | `ServiceHealth.Read.All` |
-| `service_list_messages` | read | on | List message centre posts | `ServiceMessage.Read.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `service_list_health` | read | low | on | Show Microsoft 365 service health | `ServiceHealth.Read.All` |
+| `service_list_issues` | read | low | on | List service incidents and advisories | `ServiceHealth.Read.All` |
+| `service_list_messages` | read | low | on | List message centre posts | `ServiceMessage.Read.All` |
 
 ### reports
 
 Reports. Usage reports and MFA registration.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `reports_get_usage` | read | on | Get a Microsoft 365 usage report | `Reports.Read.All` |
-| `reports_list_mfa_registration` | read | on | List MFA registration per user | `AuditLog.Read.All` |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `reports_get_usage` | read | medium | on | Get a Microsoft 365 usage report | `Reports.Read.All` |
+| `reports_list_mfa_registration` | read | medium | on | List MFA registration per user | `AuditLog.Read.All` |
 
 ### graph
 
 Any Graph read. A read-only request to any Microsoft Graph address, for what the other tools do not cover.
 
-| Tool | Access | Default | What it does | Graph permissions |
-| --- | --- | --- | --- | --- |
-| `graph_get` | read | on | Read anything from Microsoft Graph | whatever the path needs |
+| Tool | Access | Risk | Default | What it does | Graph permissions |
+| --- | --- | --- | --- | --- | --- |
+| `graph_get` | read | medium | on | Read anything from Microsoft Graph | whatever the path needs |

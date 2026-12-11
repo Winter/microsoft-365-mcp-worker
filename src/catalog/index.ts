@@ -7,6 +7,7 @@ import { calendarTools } from './calendar.ts';
 import { fileTools } from './files.ts';
 import { mailTools } from './mail.ts';
 import { peopleTools } from './people.ts';
+import { RISK, rate } from './risk.ts';
 import { teamsTools } from './teams.ts';
 
 /**
@@ -54,7 +55,12 @@ export const TOOLS: readonly Tool[] = [
   ...serviceAdminTools,
   ...reportAdminTools,
   ...graphAdminTools,
-];
+].map(rate);
+
+// A rating for a tool that does not exist is a typo that would leave the real tool unrated.
+for (const name of Object.keys(RISK)) {
+  if (!TOOLS.some((tool) => tool.name === name)) throw new Error(`src/catalog/risk.ts rates "${name}", which is not a tool`);
+}
 
 const categoryByName = new Map(CATEGORIES.map((category) => [category.name, category]));
 

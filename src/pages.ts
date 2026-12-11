@@ -3,7 +3,7 @@ import type { ConsentDescription } from '@cloudflare/workers-oauth-provider';
 import { CATEGORIES } from './catalog/index.ts';
 import type { Config } from './config.ts';
 import { escapeHtml, pageHeaders } from './security.ts';
-import { ACCESS_CLASSES, ACCESS_DESCRIPTIONS, featureOf, PROFILE_INFO, type Access, type Profile } from './types.ts';
+import { ACCESS_CLASSES, ACCESS_DESCRIPTIONS, atLeast, featureOf, PROFILE_INFO, RISK_DESCRIPTIONS, type Access, type Profile, type Risk } from './types.ts';
 
 const STYLE = `
 :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #16181d; --muted: #5d6470; --line: #d9dde3; --accent: #0b6bcb; --accent-text: #fff; --warn-bg: #fff4d6; --warn-text: #6b4a00; --err-bg: #fde8e8; --err-text: #8f1d1d; }
@@ -27,6 +27,8 @@ legend { padding: 0 6px; font-weight: 600; font-size: 14px; }
 .ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
 .ticks label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; white-space: nowrap; }
 .ticks label span { color: var(--muted); }
+.ticks .risk-high, dt.risk-high { color: var(--warn-text); font-weight: 600; }
+.ticks .risk-critical, dt.risk-critical { color: var(--err-text); font-weight: 600; }
 dl { margin: 8px 0 0; font-size: 14px; }
 dt { font-weight: 600; float: left; clear: left; width: 68px; }
 dd { margin: 0 0 4px 76px; color: var(--muted); }
@@ -110,9 +112,15 @@ export function consentPage({ details, profile, handle, returnQuery, config, not
   const product = PROFILE_INFO[profile].title;
   const offered = config.permissions.features[profile];
   const counts = new Map<string, number>();
+  const risks = new Map<string, Risk>();
   for (const entry of config.permissions.tools.values()) {
-    if (entry.enabled && entry.tool.profile === profile) counts.set(featureOf(entry.tool), (counts.get(featureOf(entry.tool)) ?? 0) + 1);
+    if (!entry.enabled || entry.tool.profile !== profile) continue;
+    const feature = featureOf(entry.tool);
+    counts.set(feature, (counts.get(feature) ?? 0) + 1);
+    const highest = risks.get(feature);
+    if (!highest || atLeast(entry.tool.risk, highest)) risks.set(feature, entry.tool.risk);
   }
+  const offeredRisks = new Set(risks.values());
   const classesInUse = ACCESS_CLASSES.filter((access) => offered.some((feature) => feature.endsWith(`.${access}`)));
 
   const origin = details.clientDomain
@@ -126,7 +134,8 @@ export function consentPage({ details, profile, handle, returnQuery, config, not
         .map((access: Access) => {
           const feature = `${category.name}.${access}`;
           const total = counts.get(feature) ?? 0;
-          return `<label><input type="checkbox" name="feature" value="${feature}"${access === 'read' ? ' checked' : ''}> ${access} <span>(${total})</span></label>`;
+          const risk = risks.get(feature) ?? 'low';
+          return `<label><input type="checkbox" name="feature" value="${feature}"${access === 'read' ? ' checked' : ''}> ${access} <span>(${total}, <span class="risk-${risk}">${risk}</span>)</span></label>`;
         })
         .join('');
       if (!ticks) return '';
@@ -135,6 +144,10 @@ export function consentPage({ details, profile, handle, returnQuery, config, not
     .join('\n');
 
   const legend = classesInUse.map((access) => `<dt>${access}</dt><dd>${escapeHtml(ACCESS_DESCRIPTIONS[access])}</dd>`).join('');
+  const riskLegend = (['high', 'critical'] as const)
+    .filter((risk) => offeredRisks.has(risk))
+    .map((risk) => `<dt class="risk-${risk}">${risk}</dt><dd>${escapeHtml(RISK_DESCRIPTIONS[risk])}</dd>`)
+    .join('');
   const microsoft =
     config.consentMode === 'incremental'
       ? 'Next you sign in to Microsoft with your own work account. Microsoft may ask you to approve the matching Microsoft 365 permissions.'
@@ -154,7 +167,8 @@ ${offered.length ? '' : '<p class="note warn">This server\'s permissions.json do
 ${rows}
 </fieldset>
 <dl>${legend}</dl>
-<p class="muted">The number after each box is how many tools it covers. Only what this server's permissions.json enables is offered${config.permissions.readOnly ? ', and READ_ONLY is on' : ''}. To change your choice later, disconnect and connect again.</p>
+${riskLegend ? `<p class="muted">Risk levels:</p><dl>${riskLegend}</dl>` : ''}
+<p class="muted">After each box: how many tools it covers, and the highest risk among them, which is the most harm one of them could do if the assistant used it wrongly. Only what this server's permissions.json enables is offered${config.permissions.readOnly ? ', and READ_ONLY is on' : ''}. To change your choice later, disconnect and connect again.</p>
 <p>${microsoft} ${name} then works as you: it can reach only what your account can, within what is ticked above. Continue only if you started connecting it yourself.</p>
 <div class="actions">
 <button class="primary" type="submit" name="decision" value="approve">Continue to Microsoft</button>

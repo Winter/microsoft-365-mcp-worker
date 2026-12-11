@@ -2,7 +2,7 @@
 import { renderFile } from '../extract.ts';
 import { fromBase64, segment, type Graph } from '../graph.ts';
 import { ArgumentError } from '../schema.ts';
-import type { JsonSchema, Tool } from '../types.ts';
+import type { JsonSchema, ToolSpec } from '../types.ts';
 import { cursor, dateTime, done, flag, id, p, text, top, utc } from './helpers.ts';
 
 const READ = ['Files.Read.All', 'Sites.Read.All'];
@@ -103,7 +103,7 @@ async function search(graph: Graph, a: any, kind: 'file' | 'folder' | 'any'): Pr
   return { value, total: container.total, ...(container.moreResultsAvailable ? { nextOffset: from + value.length } : {}) };
 }
 
-const tools: Omit<Tool, 'profile' | 'category'>[] = [
+const tools: Omit<ToolSpec, 'profile' | 'category'>[] = [
   {
     name: 'files_search',
     access: 'read',
@@ -367,4 +367,4 @@ const tools: Omit<Tool, 'profile' | 'category'>[] = [
   },
 ];
 
-export const fileTools: Tool[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'files' }));
+export const fileTools: ToolSpec[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'files' }));

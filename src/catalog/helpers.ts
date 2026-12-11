@@ -1,7 +1,7 @@
 /** Pieces the tool definitions share: argument schemas, Graph shapes and small utilities. */
 import { p, quote, searchPhrase, type Graph, type GraphRequest } from '../graph.ts';
 import { ArgumentError } from '../schema.ts';
-import type { Access, JsonSchema, Profile, Tool, ToolResult } from '../types.ts';
+import type { Access, JsonSchema, Profile, ToolSpec, ToolResult } from '../types.ts';
 
 export const id = (description: string): JsonSchema => ({ type: 'string', minLength: 1, maxLength: 1024, description });
 export const text = (description: string, maxLength = 1000): JsonSchema => ({ type: 'string', minLength: 1, maxLength, description });
@@ -127,7 +127,7 @@ export interface ListSpec {
 }
 
 /** A read tool over one Graph collection: search, filter, choose fields, page. */
-export function listTool(spec: ListSpec): Tool {
+export function listTool(spec: ListSpec): ToolSpec {
   const defaultTop = spec.defaultTop ?? 25;
   const maxTop = spec.maxTop ?? 100;
   const input: Record<string, JsonSchema> = {};
@@ -196,7 +196,7 @@ export interface GetSpec {
 }
 
 /** A read tool for one Graph object by its identifier. */
-export function getTool(spec: GetSpec): Tool {
+export function getTool(spec: GetSpec): ToolSpec {
   const input: Record<string, JsonSchema> = { [spec.idName]: id(spec.idDescription) };
   if (spec.select) {
     input.select = { type: 'array', maxItems: 40, items: { type: 'string', pattern: PROPERTY }, description: 'Properties to return instead of the default set.' };

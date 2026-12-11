@@ -2,7 +2,7 @@
 import type { Graph } from '../graph.ts';
 import { checkOutboundHtml, htmlToText } from '../html.ts';
 import { ArgumentError } from '../schema.ts';
-import type { JsonSchema, Tool } from '../types.ts';
+import type { JsonSchema, ToolSpec } from '../types.ts';
 import { bodyType, clip, cursor, dateTime, done, id, p, text, top, utc } from './helpers.ts';
 
 const teamId = id('Id of the team, from teams_list_teams.');
@@ -95,7 +95,7 @@ const outgoing = {
   mentions,
 };
 
-const tools: Omit<Tool, 'profile' | 'category'>[] = [
+const tools: Omit<ToolSpec, 'profile' | 'category'>[] = [
   {
     name: 'teams_list_teams',
     access: 'read',
@@ -305,4 +305,4 @@ const tools: Omit<Tool, 'profile' | 'category'>[] = [
   },
 ];
 
-export const teamsTools: Tool[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'teams' }));
+export const teamsTools: ToolSpec[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'teams' }));

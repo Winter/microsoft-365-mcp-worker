@@ -25,6 +25,7 @@
 - **Everyone signs in as themselves**: every call is made with the signed-in person's own Microsoft Graph token. Microsoft 365 applies their mailbox, their file access and their roles. The Worker has no access of its own.
 - **Each person chooses what their connection may do**: the sign-in page lists features such as "Outlook mail: send". Only reading is ticked to begin with.
 - **Small footprint**: 142 tools, but the assistant is given three per endpoint (find, describe, call), about 2 KiB, and looks up the rest as it needs them.
+- **Every tool has a risk rating**: low, medium, high or critical, by the worst a misled assistant could do with it. People see it when they choose features, the assistant sees it with every tool and is told to check with the user before anything high or critical.
 - **Admin tools are read-only until you say otherwise**: the shipped `permissions.json` enables all 61 everyday tools and the 55 read-only admin tools. Nothing that changes the tenant runs until you allow it.
 - **Fails closed**: a missing secret or an invalid policy stops the server instead of running it open.
 
@@ -216,7 +217,7 @@ the admin endpoint.
 
 Clients find the sign-in on their own, and it is the same for all of them:
 
-1. The client opens a page on your Worker. It names the client, shows where access will be sent, and lists the features the connection can have. Only the *read* features are ticked. Tick more if you want the assistant to draft, send, change or delete.
+1. The client opens a page on your Worker. It names the client, shows where access will be sent, and lists the features the connection can have, each with how many tools it covers and the highest [risk](#risk-ratings) among them. Only the *read* features are ticked. Tick more if you want the assistant to draft, send, change or delete.
 2. Choose **Continue to Microsoft** and sign in with your own work account.
 3. Microsoft sends you back to the Worker, and the client is connected.
 
@@ -376,6 +377,48 @@ Every tool has exactly one access class:
 | `delete` | Remove things: mail to Deleted Items, files to the recycle bin; for administrators, delete users, groups and devices. | 6 | 3 |
 | `execute` | Act on accounts and devices: revoke sessions, block sign-in, reset passwords, assign roles, lock, retire or wipe devices. | 0 | 13 |
 
+### Risk ratings
+
+The access class says what kind of thing a tool does. The risk rating says
+how much harm one call could do if the assistant made it by mistake, or
+because something it read talked it into it. Two tools of the same class can
+be far apart: `mail_create_draft` and `mail_create_rule` are both `write`, but
+a rule keeps acting on every new message with nobody watching.
+
+| Risk | Meaning | Microsoft 365 | Admin |
+|---|---|---:|---:|
+| low | Little harm even if misused: reads settings, structure or what everyone in the organization can see, or makes a small change only you notice and can undo at once. | 26 | 34 |
+| medium | Misuse exposes confidential information to the assistant, or causes disruption you or an administrator can undo: reading mail, files, chats, logs or personal data; filing, editing, moving or trashing things; signing someone out. | 21 | 26 |
+| high | Misuse reaches other people or is slow or impossible to undo: sending as you, rules and replies that keep acting on their own, deleting shared files, changing other people's accounts, groups, licences, devices or security status. | 14 | 14 |
+| critical | Misuse can hand over control of an account or administrator power, switch off a protection, or destroy data beyond recovery. | 0 | 7 |
+
+A rating goes by the worst plausible outcome, not the usual one. Adding
+someone to a group is usually harmless, but the same call can exclude them
+from a conditional access policy or, for a role-assignable group, make them an
+administrator, so `groups_add_members` is critical. The seven critical tools
+are `users_reset_password`, `roles_assign`, `groups_add_members`,
+`groups_delete`, `devices_delete`, `intune_wipe_device` and
+`security_dismiss_user_risk`; all are off in the shipped policy.
+
+Some ratings are above what the access class suggests, because the tool
+reaches people or keeps acting on its own: inbox rules, automatic replies,
+and calendar events with attendees (invitations go out at once) are `write`
+but rated high. Every send tool is high. No read tool is above medium:
+reading exposes information to the assistant, but on its own it reaches no
+one and changes nothing.
+
+The rating changes nothing about what may be called: `permissions.json` and
+the features ticked at sign-in decide that. It is shown:
+
+- on the sign-in page, as the highest risk behind each feature;
+- to the assistant, with each tool in search results, descriptions and the full tool list, with the reason for every high or critical rating, and with an instruction to tell the user exactly what a high or critical tool will do, and to whom, before calling it;
+- in [docs/TOOLS.md](docs/TOOLS.md), with the reason for every high or critical rating;
+- in each audit log line, so you can alert on high and critical calls;
+- in `npm run check`, which lists every high and critical tool your `permissions.json` turns on.
+
+All ratings are in one file, [`src/catalog/risk.ts`](src/catalog/risk.ts), so
+they can be reviewed together. A tool without a rating stops the deploy.
+
 ### What the operator allows
 
 `permissions.json` is the policy for everyone. Anything it does not mention is
@@ -481,8 +524,8 @@ Worker; the token itself carries everything granted to the app. In
 > The assistant reads text from Microsoft 365: mail, messages, documents,
 > device names. That text may be written to mislead an AI, and anyone can send
 > your users an email. This is the main reason reading is the only thing
-> ticked by default, and the reason to think before ticking `send` or enabling
-> admin `write`, `delete` and `execute`.
+> ticked by default, and the reason to think before ticking anything that
+> includes high or critical [risk](#risk-ratings) tools.
 
 <details>
 <summary><strong>What the server does not protect against</strong></summary>
@@ -574,7 +617,8 @@ app registrations' redirect URIs.
 Tools are plain objects in `src/catalog/`. Give the tool a name, one access
 class, a closed argument schema with length limits, the Graph permissions it
 needs and a `run` function that builds its request with the `` p`...` `` path
-helper. Then:
+helper. Rate it in `src/catalog/risk.ts`, with a reason if it is high or
+critical. Then:
 
 ```bash
 npm run docs
@@ -596,6 +640,7 @@ new category or access class is off until `permissions.json` allows it.
 |---|---|
 | `permissions.json` | The policy. |
 | `src/catalog/` | The 142 tools, one file per area. |
+| `src/catalog/risk.ts` | The risk rating of every tool. |
 | `src/permissions.ts` | Reads and enforces the policy. |
 | `src/graph.ts` | The Microsoft Graph client: paths, paging, downloads, response shaping. |
 | `src/entra.ts` | Signs people in with Microsoft Entra and renews their tokens. |
@@ -612,7 +657,7 @@ new category or access class is off until `permissions.json` allows it.
 
 - **Not yet run against a live tenant.** Everything was built from knowledge of
   Microsoft Graph and Entra and tested against a stand-in written for this
-  project (208 unit tests, 107 end-to-end checks). The stand-in shares the
+  project (229 unit tests, 107 end-to-end checks). The stand-in shares the
   author's assumptions, so it cannot catch a wrong one. Expect some tools to
   need corrections on first contact: a `$select` property Graph rejects, a
   `$filter` that needs `ConsistencyLevel: eventual`, a permission name that is
@@ -622,8 +667,9 @@ new category or access class is off until `permissions.json` allows it.
   with PKCE, `.default` and incremental scopes, refresh token rotation, and
   how Entra reports a revoked session are implemented from the documented
   behaviour.
-- **Access classes and permission lists are a judgement call.** Check
-  [docs/TOOLS.md](docs/TOOLS.md) for the tools you enable. Where a
+- **Access classes, risk ratings and permission lists are a judgement call.**
+  Check [docs/TOOLS.md](docs/TOOLS.md) for the tools you enable, and open an
+  issue if a rating looks wrong. Where a
   `ReadWrite` permission is granted, the matching `Read` one is redundant and
   can be left out.
 - **Gaps compared with Claude's Microsoft 365 connector**: no text extraction

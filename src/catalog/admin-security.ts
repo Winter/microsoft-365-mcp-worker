@@ -2,11 +2,11 @@
 import { renderFile } from '../extract.ts';
 import { clean } from '../graph.ts';
 import { ArgumentError } from '../schema.ts';
-import type { JsonSchema, Tool } from '../types.ts';
+import type { JsonSchema, ToolSpec } from '../types.ts';
 import { cursor, dateTime, done, flag, getTool, id, listTool, p, quote, text, top, utc } from './helpers.ts';
 
-type Definition = Omit<Tool, 'profile' | 'category'>;
-const admin = (category: string, tools: Definition[]): Tool[] => tools.map((tool) => ({ ...tool, profile: 'admin', category }));
+type Definition = Omit<ToolSpec, 'profile' | 'category'>;
+const admin = (category: string, tools: Definition[]): ToolSpec[] => tools.map((tool) => ({ ...tool, profile: 'admin', category }));
 
 // --- policies ---------------------------------------------------------------
 
@@ -23,7 +23,7 @@ const single = (name: string, title: string, description: string, path: string, 
   },
 });
 
-export const policyAdminTools: Tool[] = [
+export const policyAdminTools: ToolSpec[] = [
   listTool({
     name: 'policies_list_conditional_access',
     category: 'policies',
@@ -88,7 +88,7 @@ function conditions(parts: (string | undefined | false)[]): string | undefined {
   return kept.length ? kept.map((part) => `(${part})`).join(' and ') : undefined;
 }
 
-export const auditAdminTools: Tool[] = admin('audit', [
+export const auditAdminTools: ToolSpec[] = admin('audit', [
   {
     name: 'audit_list_sign_ins',
     access: 'read',
@@ -225,7 +225,7 @@ const determination: JsonSchema = {
 };
 const userIds: JsonSchema = { type: 'array', minItems: 1, maxItems: 60, items: { type: 'string', format: 'uuid' }, description: 'Directory ids of the users.' };
 
-export const securityAdminTools: Tool[] = [
+export const securityAdminTools: ToolSpec[] = [
   listTool({
     name: 'security_list_alerts',
     category: 'security',
@@ -433,7 +433,7 @@ export const securityAdminTools: Tool[] = [
 
 // --- service health ---------------------------------------------------------
 
-export const serviceAdminTools: Tool[] = [
+export const serviceAdminTools: ToolSpec[] = [
   ...admin('service', [
     {
       name: 'service_list_health',
@@ -508,7 +508,7 @@ const USAGE_REPORTS = [
 // These two take no period.
 const NO_PERIOD = new Set(['getOffice365ActivationsUserDetail']);
 
-export const reportAdminTools: Tool[] = [
+export const reportAdminTools: ToolSpec[] = [
   ...admin('reports', [
     {
       name: 'reports_get_usage',
@@ -550,7 +550,7 @@ export const reportAdminTools: Tool[] = [
 
 const SAFE_PATH = /^(\/[A-Za-z0-9._~!$'()*,;=:@-]+)+$/;
 
-export const graphAdminTools: Tool[] = admin('graph', [
+export const graphAdminTools: ToolSpec[] = admin('graph', [
   {
     name: 'graph_get',
     access: 'read',

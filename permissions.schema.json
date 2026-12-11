@@ -188,247 +188,247 @@
           "properties": {
             "mail_search": {
               "type": "boolean",
-              "description": "Search mail (mail, read)"
+              "description": "Search mail (mail, read, medium risk)"
             },
             "mail_get_message": {
               "type": "boolean",
-              "description": "Read a message (mail, read)"
+              "description": "Read a message (mail, read, medium risk)"
             },
             "mail_list_thread": {
               "type": "boolean",
-              "description": "List the messages of a conversation (mail, read)"
+              "description": "List the messages of a conversation (mail, read, medium risk)"
             },
             "mail_get_attachment": {
               "type": "boolean",
-              "description": "Read a mail attachment (mail, read)"
+              "description": "Read a mail attachment (mail, read, medium risk)"
             },
             "mail_list_folders": {
               "type": "boolean",
-              "description": "List mail folders (mail, read)"
+              "description": "List mail folders (mail, read, low risk)"
             },
             "mail_list_categories": {
               "type": "boolean",
-              "description": "List mail categories (mail, read)"
+              "description": "List mail categories (mail, read, low risk)"
             },
             "mail_list_rules": {
               "type": "boolean",
-              "description": "List inbox rules (mail, read)"
+              "description": "List inbox rules (mail, read, low risk)"
             },
             "mail_get_automatic_replies": {
               "type": "boolean",
-              "description": "Show automatic replies (mail, read)"
+              "description": "Show automatic replies (mail, read, low risk)"
             },
             "mail_create_draft": {
               "type": "boolean",
-              "description": "Create a draft (mail, write)"
+              "description": "Create a draft (mail, write, low risk)"
             },
             "mail_create_reply_draft": {
               "type": "boolean",
-              "description": "Draft a reply or a forward (mail, write)"
+              "description": "Draft a reply or a forward (mail, write, low risk)"
             },
             "mail_update_draft": {
               "type": "boolean",
-              "description": "Change a draft (mail, write)"
+              "description": "Change a draft (mail, write, low risk)"
             },
             "mail_update_messages": {
               "type": "boolean",
-              "description": "File, tag, flag or mark messages (mail, write)"
+              "description": "File, tag, flag or mark messages (mail, write, medium risk)"
             },
             "mail_restore_messages": {
               "type": "boolean",
-              "description": "Move messages out of Deleted Items (mail, write)"
+              "description": "Move messages out of Deleted Items (mail, write, medium risk)"
             },
             "mail_create_folder": {
               "type": "boolean",
-              "description": "Create a mail folder (mail, write)"
+              "description": "Create a mail folder (mail, write, low risk)"
             },
             "mail_create_category": {
               "type": "boolean",
-              "description": "Create a mail category (mail, write)"
+              "description": "Create a mail category (mail, write, low risk)"
             },
             "mail_update_category": {
               "type": "boolean",
-              "description": "Change a category colour (mail, write)"
+              "description": "Change a category colour (mail, write, low risk)"
             },
             "mail_create_rule": {
               "type": "boolean",
-              "description": "Create an inbox rule (mail, write)"
+              "description": "Create an inbox rule (mail, write, high risk)"
             },
             "mail_set_automatic_replies": {
               "type": "boolean",
-              "description": "Turn automatic replies on or off (mail, write)"
+              "description": "Turn automatic replies on or off (mail, write, high risk)"
             },
             "mail_send": {
               "type": "boolean",
-              "description": "Send an email (mail, send)"
+              "description": "Send an email (mail, send, high risk)"
             },
             "mail_send_draft": {
               "type": "boolean",
-              "description": "Send a draft (mail, send)"
+              "description": "Send a draft (mail, send, high risk)"
             },
             "mail_reply": {
               "type": "boolean",
-              "description": "Reply to a message (mail, send)"
+              "description": "Reply to a message (mail, send, high risk)"
             },
             "mail_forward": {
               "type": "boolean",
-              "description": "Forward a message (mail, send)"
+              "description": "Forward a message (mail, send, high risk)"
             },
             "mail_trash_messages": {
               "type": "boolean",
-              "description": "Move messages to Deleted Items (mail, delete)"
+              "description": "Move messages to Deleted Items (mail, delete, medium risk)"
             },
             "mail_trash_thread": {
               "type": "boolean",
-              "description": "Move a conversation to Deleted Items (mail, delete)"
+              "description": "Move a conversation to Deleted Items (mail, delete, medium risk)"
             },
             "mail_delete_category": {
               "type": "boolean",
-              "description": "Delete a mail category (mail, delete)"
+              "description": "Delete a mail category (mail, delete, low risk)"
             },
             "mail_delete_rule": {
               "type": "boolean",
-              "description": "Delete an inbox rule (mail, delete)"
+              "description": "Delete an inbox rule (mail, delete, medium risk)"
             },
             "calendar_list_events": {
               "type": "boolean",
-              "description": "List calendar events (calendar, read)"
+              "description": "List calendar events (calendar, read, medium risk)"
             },
             "calendar_get_event": {
               "type": "boolean",
-              "description": "Read an event (calendar, read)"
+              "description": "Read an event (calendar, read, medium risk)"
             },
             "calendar_list_calendars": {
               "type": "boolean",
-              "description": "List calendars (calendar, read)"
+              "description": "List calendars (calendar, read, low risk)"
             },
             "calendar_find_meeting_times": {
               "type": "boolean",
-              "description": "Find times when everyone is free (calendar, read)"
+              "description": "Find times when everyone is free (calendar, read, low risk)"
             },
             "calendar_get_schedule": {
               "type": "boolean",
-              "description": "Show free and busy times (calendar, read)"
+              "description": "Show free and busy times (calendar, read, low risk)"
             },
             "calendar_create_event": {
               "type": "boolean",
-              "description": "Create an event (calendar, write)"
+              "description": "Create an event (calendar, write, high risk)"
             },
             "calendar_update_event": {
               "type": "boolean",
-              "description": "Change an event (calendar, write)"
+              "description": "Change an event (calendar, write, high risk)"
             },
             "calendar_respond_to_event": {
               "type": "boolean",
-              "description": "Answer a meeting invitation (calendar, send)"
+              "description": "Answer a meeting invitation (calendar, send, high risk)"
             },
             "calendar_delete_event": {
               "type": "boolean",
-              "description": "Delete or cancel an event (calendar, delete)"
+              "description": "Delete or cancel an event (calendar, delete, high risk)"
             },
             "files_search": {
               "type": "boolean",
-              "description": "Search files (files, read)"
+              "description": "Search files (files, read, medium risk)"
             },
             "files_search_sites": {
               "type": "boolean",
-              "description": "Find SharePoint sites (files, read)"
+              "description": "Find SharePoint sites (files, read, low risk)"
             },
             "files_list_drives": {
               "type": "boolean",
-              "description": "List drives (files, read)"
+              "description": "List drives (files, read, low risk)"
             },
             "files_list_children": {
               "type": "boolean",
-              "description": "List a folder (files, read)"
+              "description": "List a folder (files, read, low risk)"
             },
             "files_get_item": {
               "type": "boolean",
-              "description": "Show a file or folder (files, read)"
+              "description": "Show a file or folder (files, read, low risk)"
             },
             "files_read": {
               "type": "boolean",
-              "description": "Read a file (files, read)"
+              "description": "Read a file (files, read, medium risk)"
             },
             "files_upload": {
               "type": "boolean",
-              "description": "Upload a new file (files, write)"
+              "description": "Upload a new file (files, write, medium risk)"
             },
             "files_update_content": {
               "type": "boolean",
-              "description": "Replace a file's content (files, write)"
+              "description": "Replace a file's content (files, write, medium risk)"
             },
             "files_create_folder": {
               "type": "boolean",
-              "description": "Create a folder (files, write)"
+              "description": "Create a folder (files, write, low risk)"
             },
             "files_move": {
               "type": "boolean",
-              "description": "Move or rename a file or folder (files, write)"
+              "description": "Move or rename a file or folder (files, write, medium risk)"
             },
             "files_copy": {
               "type": "boolean",
-              "description": "Copy a file or folder (files, write)"
+              "description": "Copy a file or folder (files, write, medium risk)"
             },
             "files_delete": {
               "type": "boolean",
-              "description": "Delete a file or folder (files, delete)"
+              "description": "Delete a file or folder (files, delete, high risk)"
             },
             "teams_list_teams": {
               "type": "boolean",
-              "description": "List your teams (teams, read)"
+              "description": "List your teams (teams, read, low risk)"
             },
             "teams_list_channels": {
               "type": "boolean",
-              "description": "List the channels of a team (teams, read)"
+              "description": "List the channels of a team (teams, read, low risk)"
             },
             "teams_list_channel_messages": {
               "type": "boolean",
-              "description": "Read a channel (teams, read)"
+              "description": "Read a channel (teams, read, medium risk)"
             },
             "teams_list_chats": {
               "type": "boolean",
-              "description": "List your chats (teams, read)"
+              "description": "List your chats (teams, read, medium risk)"
             },
             "teams_list_chat_messages": {
               "type": "boolean",
-              "description": "Read a chat (teams, read)"
+              "description": "Read a chat (teams, read, medium risk)"
             },
             "teams_search_messages": {
               "type": "boolean",
-              "description": "Search Teams messages (teams, read)"
+              "description": "Search Teams messages (teams, read, medium risk)"
             },
             "teams_create_chat": {
               "type": "boolean",
-              "description": "Start a chat (teams, write)"
+              "description": "Start a chat (teams, write, low risk)"
             },
             "teams_send_chat_message": {
               "type": "boolean",
-              "description": "Send a chat message (teams, send)"
+              "description": "Send a chat message (teams, send, high risk)"
             },
             "teams_send_channel_message": {
               "type": "boolean",
-              "description": "Post to a channel (teams, send)"
+              "description": "Post to a channel (teams, send, high risk)"
             },
             "teams_reply_to_channel_message": {
               "type": "boolean",
-              "description": "Reply to a channel post (teams, send)"
+              "description": "Reply to a channel post (teams, send, high risk)"
             },
             "profile_get_me": {
               "type": "boolean",
-              "description": "Show who is signed in (people, read)"
+              "description": "Show who is signed in (people, read, low risk)"
             },
             "people_search": {
               "type": "boolean",
-              "description": "Find people you work with (people, read)"
+              "description": "Find people you work with (people, read, low risk)"
             },
             "people_search_directory": {
               "type": "boolean",
-              "description": "Search the company directory (people, read)"
+              "description": "Search the company directory (people, read, low risk)"
             },
             "people_get_user": {
               "type": "boolean",
-              "description": "Show a colleague (people, read)"
+              "description": "Show a colleague (people, read, low risk)"
             }
           }
         }
@@ -806,327 +806,327 @@
           "properties": {
             "users_list": {
               "type": "boolean",
-              "description": "List or search users (users, read)"
+              "description": "List or search users (users, read, medium risk)"
             },
             "users_get": {
               "type": "boolean",
-              "description": "Show a user (users, read)"
+              "description": "Show a user (users, read, medium risk)"
             },
             "users_list_memberships": {
               "type": "boolean",
-              "description": "List what a user belongs to (users, read)"
+              "description": "List what a user belongs to (users, read, low risk)"
             },
             "users_list_licenses": {
               "type": "boolean",
-              "description": "List a user's licences (users, read)"
+              "description": "List a user's licences (users, read, low risk)"
             },
             "users_list_auth_methods": {
               "type": "boolean",
-              "description": "List a user's sign-in methods (users, read)"
+              "description": "List a user's sign-in methods (users, read, medium risk)"
             },
             "users_list_devices": {
               "type": "boolean",
-              "description": "List a user's devices (users, read)"
+              "description": "List a user's devices (users, read, low risk)"
             },
             "users_list_deleted": {
               "type": "boolean",
-              "description": "List deleted users (users, read)"
+              "description": "List deleted users (users, read, medium risk)"
             },
             "users_create": {
               "type": "boolean",
-              "description": "Create a user (users, write)"
+              "description": "Create a user (users, write, high risk)"
             },
             "users_update": {
               "type": "boolean",
-              "description": "Update a user's profile (users, write)"
+              "description": "Update a user's profile (users, write, high risk)"
             },
             "users_assign_licenses": {
               "type": "boolean",
-              "description": "Assign or remove licences (users, write)"
+              "description": "Assign or remove licences (users, write, high risk)"
             },
             "users_restore": {
               "type": "boolean",
-              "description": "Restore a deleted user (users, write)"
+              "description": "Restore a deleted user (users, write, high risk)"
             },
             "users_delete": {
               "type": "boolean",
-              "description": "Delete a user (users, delete)"
+              "description": "Delete a user (users, delete, high risk)"
             },
             "users_revoke_sessions": {
               "type": "boolean",
-              "description": "Sign a user out everywhere (users, execute)"
+              "description": "Sign a user out everywhere (users, execute, medium risk)"
             },
             "users_set_account_enabled": {
               "type": "boolean",
-              "description": "Block or unblock sign-in (users, execute)"
+              "description": "Block or unblock sign-in (users, execute, high risk)"
             },
             "users_reset_password": {
               "type": "boolean",
-              "description": "Reset a user's password (users, execute)"
+              "description": "Reset a user's password (users, execute, critical risk)"
             },
             "groups_list": {
               "type": "boolean",
-              "description": "List or search groups (groups, read)"
+              "description": "List or search groups (groups, read, low risk)"
             },
             "groups_get": {
               "type": "boolean",
-              "description": "Show a group (groups, read)"
+              "description": "Show a group (groups, read, low risk)"
             },
             "groups_list_members": {
               "type": "boolean",
-              "description": "List the members of a group (groups, read)"
+              "description": "List the members of a group (groups, read, low risk)"
             },
             "groups_list_owners": {
               "type": "boolean",
-              "description": "List the owners of a group (groups, read)"
+              "description": "List the owners of a group (groups, read, low risk)"
             },
             "groups_create": {
               "type": "boolean",
-              "description": "Create a group (groups, write)"
+              "description": "Create a group (groups, write, medium risk)"
             },
             "groups_update": {
               "type": "boolean",
-              "description": "Update a group (groups, write)"
+              "description": "Update a group (groups, write, high risk)"
             },
             "groups_add_members": {
               "type": "boolean",
-              "description": "Add members or owners to a group (groups, write)"
+              "description": "Add members or owners to a group (groups, write, critical risk)"
             },
             "groups_remove_members": {
               "type": "boolean",
-              "description": "Remove members or owners from a group (groups, write)"
+              "description": "Remove members or owners from a group (groups, write, high risk)"
             },
             "groups_delete": {
               "type": "boolean",
-              "description": "Delete a group (groups, delete)"
+              "description": "Delete a group (groups, delete, critical risk)"
             },
             "roles_list_definitions": {
               "type": "boolean",
-              "description": "List directory roles (roles, read)"
+              "description": "List directory roles (roles, read, low risk)"
             },
             "roles_list_assignments": {
               "type": "boolean",
-              "description": "List who holds which role (roles, read)"
+              "description": "List who holds which role (roles, read, medium risk)"
             },
             "roles_list_eligible": {
               "type": "boolean",
-              "description": "List who is eligible for which role (roles, read)"
+              "description": "List who is eligible for which role (roles, read, medium risk)"
             },
             "roles_assign": {
               "type": "boolean",
-              "description": "Assign a directory role (roles, execute)"
+              "description": "Assign a directory role (roles, execute, critical risk)"
             },
             "roles_remove_assignment": {
               "type": "boolean",
-              "description": "Remove a role assignment (roles, execute)"
+              "description": "Remove a role assignment (roles, execute, high risk)"
             },
             "tenant_get_organization": {
               "type": "boolean",
-              "description": "Show the tenant (tenant, read)"
+              "description": "Show the tenant (tenant, read, low risk)"
             },
             "tenant_list_domains": {
               "type": "boolean",
-              "description": "List domains (tenant, read)"
+              "description": "List domains (tenant, read, low risk)"
             },
             "tenant_list_licenses": {
               "type": "boolean",
-              "description": "List licences the tenant owns (tenant, read)"
+              "description": "List licences the tenant owns (tenant, read, low risk)"
             },
             "devices_list": {
               "type": "boolean",
-              "description": "List or search directory devices (devices, read)"
+              "description": "List or search directory devices (devices, read, low risk)"
             },
             "devices_get": {
               "type": "boolean",
-              "description": "Show a directory device (devices, read)"
+              "description": "Show a directory device (devices, read, low risk)"
             },
             "devices_list_users": {
               "type": "boolean",
-              "description": "List who uses a device (devices, read)"
+              "description": "List who uses a device (devices, read, low risk)"
             },
             "devices_set_enabled": {
               "type": "boolean",
-              "description": "Enable or disable a directory device (devices, execute)"
+              "description": "Enable or disable a directory device (devices, execute, high risk)"
             },
             "devices_delete": {
               "type": "boolean",
-              "description": "Delete a directory device (devices, delete)"
+              "description": "Delete a directory device (devices, delete, critical risk)"
             },
             "intune_list_devices": {
               "type": "boolean",
-              "description": "List Intune devices (intune, read)"
+              "description": "List Intune devices (intune, read, low risk)"
             },
             "intune_get_device": {
               "type": "boolean",
-              "description": "Show an Intune device (intune, read)"
+              "description": "Show an Intune device (intune, read, low risk)"
             },
             "intune_list_compliance_policies": {
               "type": "boolean",
-              "description": "List compliance policies (intune, read)"
+              "description": "List compliance policies (intune, read, low risk)"
             },
             "intune_list_configuration_profiles": {
               "type": "boolean",
-              "description": "List configuration profiles (intune, read)"
+              "description": "List configuration profiles (intune, read, low risk)"
             },
             "intune_get_compliance_summary": {
               "type": "boolean",
-              "description": "Show the compliance summary (intune, read)"
+              "description": "Show the compliance summary (intune, read, low risk)"
             },
             "intune_list_apps": {
               "type": "boolean",
-              "description": "List Intune apps (intune, read)"
+              "description": "List Intune apps (intune, read, low risk)"
             },
             "intune_list_detected_apps": {
               "type": "boolean",
-              "description": "List software found on devices (intune, read)"
+              "description": "List software found on devices (intune, read, low risk)"
             },
             "intune_sync_device": {
               "type": "boolean",
-              "description": "Ask a device to check in (intune, execute)"
+              "description": "Ask a device to check in (intune, execute, low risk)"
             },
             "intune_reboot_device": {
               "type": "boolean",
-              "description": "Restart a device (intune, execute)"
+              "description": "Restart a device (intune, execute, medium risk)"
             },
             "intune_lock_device": {
               "type": "boolean",
-              "description": "Lock a device (intune, execute)"
+              "description": "Lock a device (intune, execute, medium risk)"
             },
             "intune_retire_device": {
               "type": "boolean",
-              "description": "Retire a device (intune, execute)"
+              "description": "Retire a device (intune, execute, high risk)"
             },
             "intune_wipe_device": {
               "type": "boolean",
-              "description": "Wipe a device (intune, execute)"
+              "description": "Wipe a device (intune, execute, critical risk)"
             },
             "apps_list_applications": {
               "type": "boolean",
-              "description": "List app registrations (apps, read)"
+              "description": "List app registrations (apps, read, low risk)"
             },
             "apps_get_application": {
               "type": "boolean",
-              "description": "Show an app registration (apps, read)"
+              "description": "Show an app registration (apps, read, low risk)"
             },
             "apps_list_service_principals": {
               "type": "boolean",
-              "description": "List enterprise applications (apps, read)"
+              "description": "List enterprise applications (apps, read, low risk)"
             },
             "apps_get_service_principal": {
               "type": "boolean",
-              "description": "Show an enterprise application (apps, read)"
+              "description": "Show an enterprise application (apps, read, low risk)"
             },
             "apps_list_permission_grants": {
               "type": "boolean",
-              "description": "List delegated permission grants (apps, read)"
+              "description": "List delegated permission grants (apps, read, medium risk)"
             },
             "apps_list_app_role_assignments": {
               "type": "boolean",
-              "description": "List application permissions and assignments (apps, read)"
+              "description": "List application permissions and assignments (apps, read, low risk)"
             },
             "policies_list_conditional_access": {
               "type": "boolean",
-              "description": "List conditional access policies (policies, read)"
+              "description": "List conditional access policies (policies, read, medium risk)"
             },
             "policies_get_conditional_access": {
               "type": "boolean",
-              "description": "Show a conditional access policy (policies, read)"
+              "description": "Show a conditional access policy (policies, read, medium risk)"
             },
             "policies_list_named_locations": {
               "type": "boolean",
-              "description": "List named locations (policies, read)"
+              "description": "List named locations (policies, read, medium risk)"
             },
             "policies_get_authorization_policy": {
               "type": "boolean",
-              "description": "Show the authorization policy (policies, read)"
+              "description": "Show the authorization policy (policies, read, low risk)"
             },
             "policies_get_auth_methods_policy": {
               "type": "boolean",
-              "description": "Show the authentication methods policy (policies, read)"
+              "description": "Show the authentication methods policy (policies, read, low risk)"
             },
             "policies_get_security_defaults": {
               "type": "boolean",
-              "description": "Show whether security defaults are on (policies, read)"
+              "description": "Show whether security defaults are on (policies, read, low risk)"
             },
             "audit_list_sign_ins": {
               "type": "boolean",
-              "description": "Search the sign-in log (audit, read)"
+              "description": "Search the sign-in log (audit, read, medium risk)"
             },
             "audit_list_directory_audits": {
               "type": "boolean",
-              "description": "Search the directory audit log (audit, read)"
+              "description": "Search the directory audit log (audit, read, medium risk)"
             },
             "security_list_alerts": {
               "type": "boolean",
-              "description": "List security alerts (security, read)"
+              "description": "List security alerts (security, read, medium risk)"
             },
             "security_get_alert": {
               "type": "boolean",
-              "description": "Show a security alert (security, read)"
+              "description": "Show a security alert (security, read, medium risk)"
             },
             "security_list_incidents": {
               "type": "boolean",
-              "description": "List security incidents (security, read)"
+              "description": "List security incidents (security, read, medium risk)"
             },
             "security_get_incident": {
               "type": "boolean",
-              "description": "Show a security incident (security, read)"
+              "description": "Show a security incident (security, read, medium risk)"
             },
             "security_list_risky_users": {
               "type": "boolean",
-              "description": "List risky users (security, read)"
+              "description": "List risky users (security, read, medium risk)"
             },
             "security_list_risk_detections": {
               "type": "boolean",
-              "description": "List risk detections (security, read)"
+              "description": "List risk detections (security, read, medium risk)"
             },
             "security_get_secure_score": {
               "type": "boolean",
-              "description": "Show the Secure Score (security, read)"
+              "description": "Show the Secure Score (security, read, low risk)"
             },
             "security_run_hunting_query": {
               "type": "boolean",
-              "description": "Run an advanced hunting query (security, read)"
+              "description": "Run an advanced hunting query (security, read, medium risk)"
             },
             "security_update_alert": {
               "type": "boolean",
-              "description": "Triage a security alert (security, write)"
+              "description": "Triage a security alert (security, write, high risk)"
             },
             "security_update_incident": {
               "type": "boolean",
-              "description": "Triage a security incident (security, write)"
+              "description": "Triage a security incident (security, write, high risk)"
             },
             "security_confirm_users_compromised": {
               "type": "boolean",
-              "description": "Mark users as compromised (security, execute)"
+              "description": "Mark users as compromised (security, execute, high risk)"
             },
             "security_dismiss_user_risk": {
               "type": "boolean",
-              "description": "Dismiss user risk (security, execute)"
+              "description": "Dismiss user risk (security, execute, critical risk)"
             },
             "service_list_health": {
               "type": "boolean",
-              "description": "Show Microsoft 365 service health (service, read)"
+              "description": "Show Microsoft 365 service health (service, read, low risk)"
             },
             "service_list_issues": {
               "type": "boolean",
-              "description": "List service incidents and advisories (service, read)"
+              "description": "List service incidents and advisories (service, read, low risk)"
             },
             "service_list_messages": {
               "type": "boolean",
-              "description": "List message centre posts (service, read)"
+              "description": "List message centre posts (service, read, low risk)"
             },
             "reports_get_usage": {
               "type": "boolean",
-              "description": "Get a Microsoft 365 usage report (reports, read)"
+              "description": "Get a Microsoft 365 usage report (reports, read, medium risk)"
             },
             "reports_list_mfa_registration": {
               "type": "boolean",
-              "description": "List MFA registration per user (reports, read)"
+              "description": "List MFA registration per user (reports, read, medium risk)"
             },
             "graph_get": {
               "type": "boolean",
-              "description": "Read anything from Microsoft Graph (graph, read)"
+              "description": "Read anything from Microsoft Graph (graph, read, medium risk)"
             }
           }
         }

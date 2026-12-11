@@ -13,7 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATEGORIES, TOOLS } from '../src/catalog/index.ts';
 import { graphScopesFor, ManifestError, resolvePermissions, type Permissions } from '../src/permissions.ts';
-import { ACCESS_CLASSES, PROFILE_INFO, PROFILES } from '../src/types.ts';
+import { ACCESS_CLASSES, atLeast, PROFILE_INFO, PROFILES, RISK_LEVELS } from '../src/types.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,6 +38,8 @@ for (const tool of TOOLS) {
   if (!/^[a-z][a-z0-9_]{2,62}$/.test(tool.name)) catalogProblems.push(`tool name "${tool.name}" is not a valid MCP tool name`);
   if (categoryProfile.get(tool.category) !== tool.profile) catalogProblems.push(`"${tool.name}" is in category "${tool.category}", which is not a ${tool.profile} category`);
   for (const name of tool.required ?? []) if (!(name in tool.input)) catalogProblems.push(`"${tool.name}" requires "${name}", which it does not declare`);
+  if (!RISK_LEVELS.includes(tool.risk)) catalogProblems.push(`"${tool.name}" has no valid risk rating`);
+  if (atLeast(tool.risk, 'high') && !tool.riskNote) catalogProblems.push(`"${tool.name}" is rated ${tool.risk} risk without saying why`);
 }
 if (catalogProblems.length) {
   console.error(`The tool catalogue is invalid:\n${catalogProblems.map((problem) => `  - ${problem}`).join('\n')}`);
@@ -67,7 +69,7 @@ if (process.argv.includes('--list')) {
         category = entry.tool.category;
         console.log(`\n${category}`);
       }
-      console.log(`  ${entry.enabled ? 'ON ' : 'off'}  ${entry.tool.access.padEnd(7)} ${entry.tool.name.padEnd(38)} ${entry.reason}`);
+      console.log(`  ${entry.enabled ? 'ON ' : 'off'}  ${entry.tool.access.padEnd(7)} ${entry.tool.risk.padEnd(8)} ${entry.tool.name.padEnd(38)} ${entry.reason}`);
     }
   }
   console.log('');
@@ -102,7 +104,10 @@ for (const profile of PROFILES) {
     const total = enabled.filter((entry) => entry.tool.access === access).length;
     if (total) console.log(`  ${access.padEnd(7)} ${total}`);
   }
-  const risky = enabled.filter((entry) => entry.tool.access === 'execute');
-  if (risky.length) console.log(`  High-impact tools enabled: ${risky.map((entry) => entry.tool.name).join(', ')}`);
+  console.log(`  risk:   ${RISK_LEVELS.map((risk) => `${risk} ${enabled.filter((entry) => entry.tool.risk === risk).length}`).join(', ')}`);
+  for (const risk of ['critical', 'high'] as const) {
+    const named = enabled.filter((entry) => entry.tool.risk === risk);
+    if (named.length) console.log(`  ${risk === 'critical' ? 'Critical' : 'High'}-risk tools enabled: ${named.map((entry) => entry.tool.name).join(', ')}`);
+  }
 }
 console.log('permissions.json is valid.');

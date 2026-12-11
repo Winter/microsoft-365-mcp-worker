@@ -3,7 +3,7 @@ import { renderFile } from '../extract.ts';
 import { fromBase64, type Graph } from '../graph.ts';
 import { itemBody, type BodyInput } from '../html.ts';
 import { ArgumentError } from '../schema.ts';
-import type { JsonSchema, Tool } from '../types.ts';
+import type { JsonSchema, ToolSpec } from '../types.ts';
 import { bodyType, clip, cursor, dateTime, done, emails, flag, id, outcomes, p, person, quote, recipients, searchPhrase, text, top, utc } from './helpers.ts';
 
 const READ = ['Mail.Read'];
@@ -118,7 +118,7 @@ const colorSchema: JsonSchema = { type: 'string', enum: CATEGORY_COLORS, descrip
 const preset = (color: string | undefined): string => (color ? `preset${CATEGORY_COLORS.indexOf(color)}` : 'none');
 const colorName = (value: unknown): string | undefined => (typeof value === 'string' && /^preset\d+$/.test(value) ? CATEGORY_COLORS[Number(value.slice(6))] : undefined);
 
-const tools: Omit<Tool, 'profile' | 'category'>[] = [
+const tools: Omit<ToolSpec, 'profile' | 'category'>[] = [
   // --- read ---------------------------------------------------------------
   {
     name: 'mail_search',
@@ -720,4 +720,4 @@ function searchValue(value: string): string {
   return /\s/.test(plain) ? `"${plain}"` : plain;
 }
 
-export const mailTools: Tool[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'mail' }));
+export const mailTools: ToolSpec[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'mail' }));

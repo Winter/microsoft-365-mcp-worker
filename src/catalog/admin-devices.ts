@@ -1,11 +1,11 @@
 /** Devices as the signed-in administrator: the Entra ID device directory and Intune. */
 import type { Graph } from '../graph.ts';
 import { ArgumentError } from '../schema.ts';
-import type { Tool } from '../types.ts';
+import type { ToolSpec } from '../types.ts';
 import { done, flag, getTool, id, listTool, p, text } from './helpers.ts';
 
-type Definition = Omit<Tool, 'profile' | 'category'>;
-const admin = (category: string, tools: Definition[]): Tool[] => tools.map((tool) => ({ ...tool, profile: 'admin', category }));
+type Definition = Omit<ToolSpec, 'profile' | 'category'>;
+const admin = (category: string, tools: Definition[]): ToolSpec[] => tools.map((tool) => ({ ...tool, profile: 'admin', category }));
 
 const device = id('Directory (object) id of the device, from devices_list. Not its deviceId.');
 const managedDevice = id('Intune id of the managed device, from intune_list_devices.');
@@ -19,7 +19,7 @@ const MANAGED = [
   'enrolledDateTime', 'manufacturer', 'model', 'serialNumber', 'isEncrypted', 'azureADDeviceId',
 ];
 
-export const deviceAdminTools: Tool[] = [
+export const deviceAdminTools: ToolSpec[] = [
   listTool({
     name: 'devices_list',
     category: 'devices',
@@ -108,7 +108,7 @@ async function confirmed(graph: Graph, a: { managedDevice: string; confirmDevice
 
 const confirmDeviceName = text('The device\'s name, exactly, as a check that this is the right one.', 256);
 
-export const intuneAdminTools: Tool[] = [
+export const intuneAdminTools: ToolSpec[] = [
   listTool({
     name: 'intune_list_devices',
     category: 'intune',

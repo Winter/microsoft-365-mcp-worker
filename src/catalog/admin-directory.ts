@@ -1,11 +1,11 @@
 /** Entra ID administration as the signed-in administrator: users, groups, roles, the tenant, app registrations. */
 import type { Graph } from '../graph.ts';
 import { ArgumentError } from '../schema.ts';
-import type { JsonSchema, Tool } from '../types.ts';
+import type { JsonSchema, ToolSpec } from '../types.ts';
 import { cursor, done, flag, getTool, id, listTool, outcomes, p, quote, text, top } from './helpers.ts';
 
-type Definition = Omit<Tool, 'profile' | 'category'>;
-const admin = (category: string, tools: Definition[]): Tool[] => tools.map((tool) => ({ ...tool, profile: 'admin', category }));
+type Definition = Omit<ToolSpec, 'profile' | 'category'>;
+const admin = (category: string, tools: Definition[]): ToolSpec[] => tools.map((tool) => ({ ...tool, profile: 'admin', category }));
 
 const user = id('The user: sign-in address (user principal name) or directory id.');
 const group = id('Directory id of the group, from groups_list.');
@@ -57,7 +57,7 @@ const PROFILE_FIELDS: Record<string, JsonSchema> = {
 
 // --- users ------------------------------------------------------------------
 
-export const userAdminTools: Tool[] = [
+export const userAdminTools: ToolSpec[] = [
   listTool({
     name: 'users_list',
     category: 'users',
@@ -344,7 +344,7 @@ async function memberList(graph: Graph, path: string, a: any): Promise<unknown> 
 const members: JsonSchema = { type: 'array', minItems: 1, maxItems: 20, items: { type: 'string', format: 'uuid' }, description: 'Directory ids of the users, groups or devices.' };
 const role: JsonSchema = { type: 'string', enum: ['member', 'owner'], description: 'member (default) or owner.' };
 
-export const groupAdminTools: Tool[] = [
+export const groupAdminTools: ToolSpec[] = [
   listTool({
     name: 'groups_list',
     category: 'groups',
@@ -538,7 +538,7 @@ const roleFilters = {
   cursor,
 };
 
-export const roleAdminTools: Tool[] = [
+export const roleAdminTools: ToolSpec[] = [
   listTool({
     name: 'roles_list_definitions',
     category: 'roles',
@@ -623,7 +623,7 @@ export const roleAdminTools: Tool[] = [
 
 // --- tenant -----------------------------------------------------------------
 
-export const tenantAdminTools: Tool[] = admin('tenant', [
+export const tenantAdminTools: ToolSpec[] = admin('tenant', [
   {
     name: 'tenant_get_organization',
     access: 'read',
@@ -685,7 +685,7 @@ export const tenantAdminTools: Tool[] = admin('tenant', [
 
 const principal = id('Directory (object) id of the service principal, from apps_list_service_principals.');
 
-export const appAdminTools: Tool[] = [
+export const appAdminTools: ToolSpec[] = [
   listTool({
     name: 'apps_list_applications',
     category: 'apps',

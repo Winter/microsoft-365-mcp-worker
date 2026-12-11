@@ -1,10 +1,10 @@
 /** Who you are and who you work with: your profile, the people around you, the directory. */
-import type { Tool } from '../types.ts';
+import type { ToolSpec } from '../types.ts';
 import { id, p, searchPhrase, text, top } from './helpers.ts';
 
 const PERSON = 'id,displayName,givenName,surname,mail,userPrincipalName,jobTitle,department,officeLocation,businessPhones,mobilePhone';
 
-const tools: Omit<Tool, 'profile' | 'category'>[] = [
+const tools: Omit<ToolSpec, 'profile' | 'category'>[] = [
   {
     name: 'profile_get_me',
     access: 'read',
@@ -103,4 +103,4 @@ const tools: Omit<Tool, 'profile' | 'category'>[] = [
   },
 ];
 
-export const peopleTools: Tool[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'people' }));
+export const peopleTools: ToolSpec[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'people' }));

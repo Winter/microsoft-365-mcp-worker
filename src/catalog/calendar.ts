@@ -2,7 +2,7 @@
 import type { Graph } from '../graph.ts';
 import { itemBody } from '../html.ts';
 import { ArgumentError } from '../schema.ts';
-import type { JsonSchema, Tool } from '../types.ts';
+import type { JsonSchema, ToolSpec } from '../types.ts';
 import { bodyType, clip, cursor, dateTime, done, emails, flag, id, p, person, quote, text, timeZone, top, utc, zonedTime } from './helpers.ts';
 
 const READ = ['Calendars.Read'];
@@ -181,7 +181,7 @@ async function findTimes(graph: Graph, a: any): Promise<unknown> {
   };
 }
 
-const tools: Omit<Tool, 'profile' | 'category'>[] = [
+const tools: Omit<ToolSpec, 'profile' | 'category'>[] = [
   {
     name: 'calendar_list_events',
     access: 'read',
@@ -422,4 +422,4 @@ const tools: Omit<Tool, 'profile' | 'category'>[] = [
   },
 ];
 
-export const calendarTools: Tool[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'calendar' }));
+export const calendarTools: ToolSpec[] = tools.map((tool) => ({ ...tool, profile: 'user', category: 'calendar' }));
