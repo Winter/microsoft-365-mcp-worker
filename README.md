@@ -1,4 +1,6 @@
-<h1 align="center">Microsoft 365 MCP Worker</h1>
+<p align="center">
+  <img src=".github/assets/banner.webp" alt="Microsoft 365 MCP Worker: a central chip connected by circuit traces to the blocks around it" width="100%">
+</p>
 
 <p align="center">
   <strong>Microsoft 365 for AI assistants, signed in as the person using it.</strong><br>
