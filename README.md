@@ -16,7 +16,8 @@
   <a href="#security">Security</a> ·
   <a href="#settings">Settings</a> ·
   <a href="#development">Development</a> ·
-  <a href="#status-and-limits">Status</a>
+  <a href="#status-and-limits">Status</a> ·
+  <a href="#ai-disclosure">AI disclosure</a>
 </p>
 
 ---
@@ -30,7 +31,7 @@
 - **Fails closed**: a missing secret or an invalid policy stops the server instead of running it open.
 
 > [!NOTE]
-> Not affiliated with or endorsed by Microsoft or Anthropic. This is version 0.1 and it has **not yet been run against a live Microsoft 365 tenant**: read [Status and limits](#status-and-limits) before relying on it.
+> Not affiliated with or endorsed by Microsoft or Anthropic. This is version 0.1. Read [Status and limits](#status-and-limits) before relying on it.
 
 ## How it works
 
@@ -655,18 +656,6 @@ new category or access class is off until `permissions.json` allows it.
 
 ## Status and limits
 
-- **Not yet run against a live tenant.** Everything was built from knowledge of
-  Microsoft Graph and Entra and tested against a stand-in written for this
-  project (229 unit tests, 107 end-to-end checks). The stand-in shares the
-  author's assumptions, so it cannot catch a wrong one. Expect some tools to
-  need corrections on first contact: a `$select` property Graph rejects, a
-  `$filter` that needs `ConsistencyLevel: eventual`, a permission name that is
-  not quite sufficient. Start with reading, and please open an issue with the
-  tool name and Graph's error.
-- **The sign-in is untested against Entra too.** The authorization code flow
-  with PKCE, `.default` and incremental scopes, refresh token rotation, and
-  how Entra reports a revoked session are implemented from the documented
-  behaviour.
 - **Access classes, risk ratings and permission lists are a judgement call.**
   Check [docs/TOOLS.md](docs/TOOLS.md) for the tools you enable, and open an
   issue if a rating looks wrong. Where a
