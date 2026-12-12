@@ -354,6 +354,14 @@
               "type": "boolean",
               "description": "Upload a new file (files, write, medium risk)"
             },
+            "files_create_upload_session": {
+              "type": "boolean",
+              "description": "Upload a file from your own shell (files, write, medium risk)"
+            },
+            "files_compose": {
+              "type": "boolean",
+              "description": "Create a file from parts (files, write, medium risk)"
+            },
             "files_update_content": {
               "type": "boolean",
               "description": "Replace a file's content (files, write, medium risk)"

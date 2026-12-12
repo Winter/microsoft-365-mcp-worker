@@ -72,6 +72,8 @@ export const RISK: Readonly<Record<string, Rating>> = {
   files_get_item: 'low',
   files_read: 'medium',
   files_upload: 'medium',
+  files_create_upload_session: 'medium',
+  files_compose: 'medium',
   files_update_content: 'medium',
   files_create_folder: 'low',
   files_move: 'medium',

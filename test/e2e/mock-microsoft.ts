@@ -6,6 +6,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { quickXorHash } from './quickxorhash.ts';
 
 export interface SeenRequest {
   method: string;
@@ -35,12 +36,28 @@ export const ACCOUNTS: Record<string, Account> = {
   carol: { id: '00000000-aaaa-4000-8000-00000000ca01', upn: 'carol@contoso.example', name: 'Carol Example', roles: [] },
 };
 
+/** A file or folder in the SharePoint library the stand-in keeps. */
+export interface StoredItem {
+  id: string;
+  name: string;
+  parent: string;
+  folder?: boolean;
+  bytes: Buffer;
+}
+
+/** The SharePoint document library the stand-in keeps, by its drive id. */
+export const LIBRARY = 'b!site-library';
+
 export interface MockMicrosoft {
   url: string;
   /** Graph requests, in order. */
   seen: SeenRequest[];
   /** Requests for pre-authenticated download links, with whatever Authorization header came with them. */
   downloads: { path: string; authorization: string }[];
+  /** Requests to upload session addresses, as a caller's shell sends them. */
+  uploads: { path: string; authorization: string; contentRange: string; size: number }[];
+  /** The items of the SharePoint library, by id. */
+  library: Map<string, StoredItem>;
   /** Bodies posted to the token endpoint, in order. */
   tokenRequests: string[];
   /** Query strings of the visits to the sign-in page, in order. */
@@ -92,6 +109,13 @@ export async function startMockMicrosoft(options: { redirectUris: string[] }): P
     url: '',
     seen: [],
     downloads: [],
+    uploads: [],
+    library: new Map([
+      ['root', { id: 'root', name: 'root', parent: '', folder: true, bytes: Buffer.alloc(0) }],
+      ['pages', { id: 'pages', name: 'Pages', parent: 'root', folder: true, bytes: Buffer.alloc(0) }],
+      // Saved by an editor that starts its files with a byte order mark.
+      ['theme', { id: 'theme', name: 'theme.html', parent: 'root', bytes: Buffer.from('\ufeff<style>body{font-family:Georgia}</style>') }],
+    ]),
     tokenRequests: [],
     authorizeRequests: [],
     account: undefined,
@@ -130,10 +154,42 @@ export async function startMockMicrosoft(options: { redirectUris: string[] }): P
     };
   }
 
+  /** Upload sessions handed out and not finished, by the id in their address. */
+  const sessions = new Map<string, { parent: string; name: string; conflict: string; received: Buffer[]; size: number }>();
+
+  function libraryItem(entry: StoredItem): Record<string, unknown> {
+    return {
+      id: entry.id,
+      name: entry.name,
+      ...(entry.folder
+        ? { folder: { childCount: [...mock.library.values()].filter((other) => other.parent === entry.id).length } }
+        : { size: entry.bytes.length, file: { mimeType: 'application/octet-stream', hashes: { quickXorHash: quickXorHash(entry.bytes) } } }),
+      parentReference: { driveId: LIBRARY, id: entry.parent },
+      webUrl: `https://contoso.sharepoint.example/sites/web/${encodeURIComponent(entry.name)}`,
+      lastModifiedDateTime: new Date().toISOString(),
+    };
+  }
+
+  /** Puts a file in a folder as SharePoint would: fails, replaces or renames when the name is taken. Undefined when it failed. */
+  function store(parent: string, name: string, conflict: string, bytes: Buffer): StoredItem | undefined {
+    const taken = [...mock.library.values()].find((entry) => entry.parent === parent && entry.name.toLowerCase() === name.toLowerCase());
+    if (taken && conflict === 'fail') return undefined;
+    if (taken && conflict === 'replace') {
+      taken.bytes = bytes;
+      return taken;
+    }
+    let finalName = name;
+    for (let copy = 1; taken && [...mock.library.values()].some((entry) => entry.parent === parent && entry.name === finalName); copy++) finalName = name.replace(/(\.[^.]*)?$/, ` ${copy}$1`);
+    const entry: StoredItem = { id: `item-${randomUUID()}`, name: finalName, parent, bytes };
+    mock.library.set(entry.id, entry);
+    return entry;
+  }
+
   const server: Server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
-    const body = Buffer.concat(chunks).toString('utf8');
+    const raw = Buffer.concat(chunks);
+    const body = raw.toString('utf8');
     const url = new URL(request.url ?? '/', 'http://mock');
     const json = (status: number, value: unknown, headers: Record<string, string> = {}) => {
       response.writeHead(status, { 'Content-Type': 'application/json', ...headers });
@@ -201,8 +257,34 @@ export async function startMockMicrosoft(options: { redirectUris: string[] }): P
     // --- pre-authenticated download links -----------------------------------
     if (url.pathname.startsWith('/download/')) {
       mock.downloads.push({ path: url.pathname, authorization: request.headers.authorization ?? '' });
+      const stored = mock.library.get(url.pathname.slice('/download/'.length));
+      if (stored) {
+        response.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+        return response.end(stored.bytes);
+      }
       response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
       return response.end('Quarterly notes.\nRevenue is up.');
+    }
+
+    // --- upload session addresses: no token, the address is the credential -----
+    if (url.pathname.startsWith('/upload/') && request.method === 'PUT') {
+      const contentRange = String(request.headers['content-range'] ?? '');
+      mock.uploads.push({ path: url.pathname, authorization: request.headers.authorization ?? '', contentRange, size: raw.length });
+      const session = sessions.get(url.pathname.slice('/upload/'.length));
+      if (!session) return graphError(404, 'itemNotFound', 'The upload session was not found.');
+      if (request.headers.authorization) return graphError(401, 'unauthenticated', 'An upload session address must be used without an Authorization header.');
+      const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(contentRange);
+      const received = session.received.reduce((sum, chunk) => sum + chunk.length, 0);
+      if (!range || Number(range[1]) !== received || Number(range[2]) - Number(range[1]) + 1 !== raw.length || (session.size && session.size !== Number(range[3]))) {
+        return graphError(416, 'invalidRange', 'The Content-Range header does not match the bytes sent.');
+      }
+      session.size = Number(range[3]);
+      session.received.push(raw);
+      if (Number(range[2]) + 1 < session.size) return json(202, { expirationDateTime: '2026-12-31T00:00:00Z', nextExpectedRanges: [`${Number(range[2]) + 1}-`] });
+      sessions.delete(url.pathname.slice('/upload/'.length));
+      const entry = store(session.parent, session.name, session.conflict, Buffer.concat(session.received));
+      if (!entry) return graphError(409, 'nameAlreadyExists', 'The specified item name already exists.');
+      return json(201, libraryItem(entry));
     }
 
     // --- Microsoft Graph ----------------------------------------------------
@@ -254,6 +336,35 @@ export async function startMockMicrosoft(options: { redirectUris: string[] }): P
       return response.end();
     }
     if (request.method === 'PUT' && path.startsWith('/me/drive/')) return graphError(403, 'accessDenied', 'Access denied');
+
+    // A SharePoint library. Unlike the person's own OneDrive above, writes to it are allowed.
+    const write = new RegExp(`^/drives/${LIBRARY}/(?:root|items/([^/:]+)):/([^/:]+):/(createUploadSession|content)$`).exec(path);
+    if (write) {
+      const parent = write[1] ?? 'root';
+      const name = decodeURIComponent(write[2]!);
+      if (!mock.library.get(parent)?.folder) return graphError(404, 'itemNotFound', 'The resource could not be found.');
+      if (write[3] === 'createUploadSession' && request.method === 'POST') {
+        const conflict = JSON.parse(body || '{}')?.item?.['@microsoft.graph.conflictBehavior'] ?? 'replace';
+        if (conflict === 'fail' && [...mock.library.values()].some((entry) => entry.parent === parent && entry.name.toLowerCase() === name.toLowerCase())) {
+          return graphError(409, 'nameAlreadyExists', 'The specified item name already exists.');
+        }
+        const id = randomUUID();
+        sessions.set(id, { parent, name, conflict, received: [], size: 0 });
+        return json(200, { '@odata.context': 'https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.uploadSession', uploadUrl: `${mock.url}/upload/${id}`, expirationDateTime: '2026-12-31T00:00:00Z', nextExpectedRanges: ['0-'] });
+      }
+      if (write[3] === 'content' && request.method === 'PUT') {
+        const entry = store(parent, name, query.get('@microsoft.graph.conflictBehavior') ?? 'replace', raw);
+        return entry ? json(201, libraryItem(entry)) : graphError(409, 'nameAlreadyExists', 'The specified item name already exists.');
+      }
+    }
+    const read = new RegExp(`^/drives/${LIBRARY}/items/([^/:]+)(/content)?$`).exec(path);
+    if (read && request.method === 'GET') {
+      const entry = mock.library.get(decodeURIComponent(read[1]!));
+      if (!entry) return graphError(404, 'itemNotFound', 'The resource could not be found.');
+      if (!read[2]) return json(200, libraryItem(entry));
+      response.writeHead(302, { Location: `${mock.url}/download/${entry.id}` });
+      return response.end();
+    }
     if (path === '/users' && request.method === 'GET') {
       // The everyday app registration was never granted directory-wide reads.
       if (!admin) return graphError(403, 'Authorization_RequestDenied', 'Insufficient privileges to complete the operation.');

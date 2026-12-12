@@ -325,6 +325,110 @@ describe('files', () => {
     expect(json().value).toEqual([{ id: '1', name: 'Docs', kind: 'folder', childCount: 3, driveId: 'b!drive', parentPath: '/', modified: 't' }]);
   });
 
+  it('starts an upload session in the folder, refusing a name that is taken unless told otherwise', async () => {
+    const uploadUrl = 'https://contoso.sharepoint.com/sites/web/_api/v2.0/drives/b!lib/items/01F/uploadSession?guid=abc&tempauth=secret-bearer';
+    const { calls, json } = await run('files_create_upload_session', { driveId: 'b!lib', parentItemId: '01FOLDER', filename: 'Home page.html' }, () => ({
+      '@odata.context': 'https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.uploadSession',
+      uploadUrl,
+      expirationDateTime: '2026-12-13T10:00:00Z',
+      nextExpectedRanges: ['0-'],
+    }));
+    expect(calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual(['POST /v1.0/drives/b!lib/items/01FOLDER:/Home%20page.html:/createUploadSession']);
+    expect(calls[0]!.body).toEqual({ item: { '@microsoft.graph.conflictBehavior': 'fail' } });
+    expect(json()).toMatchObject({ uploadUrl, expirationDateTime: '2026-12-13T10:00:00Z' });
+    expect(json().howToUpload).toContain('Content-Range: bytes 0-$((n-1))/$n');
+    expect(json().howToUpload).toContain('no Authorization header');
+  });
+
+  it('starts an upload session at the top of the drive, with the conflict behaviour asked for', async () => {
+    const { calls } = await run('files_create_upload_session', { driveId: 'me', filename: 'logo.png', ifExists: 'replace' }, () => ({ uploadUrl: 'https://contoso-my.sharepoint.com/upload?x=1' }));
+    expect(new URL(calls[0]!.url).pathname).toBe('/v1.0/me/drive/root:/logo.png:/createUploadSession');
+    expect(calls[0]!.body).toEqual({ item: { '@microsoft.graph.conflictBehavior': 'replace' } });
+  });
+
+  it('never logs the upload address, which works without a token', async () => {
+    const uploadUrl = 'https://contoso.sharepoint.com/upload?tempauth=do-not-log-me';
+    const { result } = await run('files_create_upload_session', { driveId: 'me', filename: 'a.bin' }, () => ({ uploadUrl }));
+    expect(result.isError).toBeFalsy();
+    const logged = [...log.mock.calls, ...errors.mock.calls].map((call: unknown[]) => String(call[0])).join('\n');
+    expect(logged).toContain('files_create_upload_session');
+    expect(logged).not.toContain('do-not-log-me');
+  });
+
+  it('says so when Graph hands back no upload address', async () => {
+    const { result, text } = await run('files_create_upload_session', { driveId: 'me', filename: 'a.bin' }, () => ({}));
+    expect(result.isError).toBe(true);
+    expect(text).toContain('did not return an upload address');
+  });
+
+  it('composes a file from text and stored files, reading each file once', async () => {
+    const theme = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('<style>b{}</style>')]);
+    const { calls, json } = await run(
+      'files_compose',
+      {
+        driveId: 'b!site',
+        parentItemId: '01PAGES',
+        filename: 'about.html',
+        parts: [{ text: '<head>' }, { driveId: 'b!shared', itemId: '01THEME' }, { text: '</head><p>Hé</p>' }, { driveId: 'b!shared', itemId: '01THEME' }],
+      },
+      (call) => {
+        if (call.path === '/drives/b!shared/items/01THEME') return { id: '01THEME', name: 'theme.html', size: theme.length, file: { mimeType: 'text/html' } };
+        if (call.path === '/drives/b!shared/items/01THEME/content') return new Response(theme);
+        return { id: '01NEW', name: 'about.html', size: 99, file: {}, parentReference: { driveId: 'b!site' } };
+      },
+    );
+    expect(calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual([
+      'GET /v1.0/drives/b!shared/items/01THEME',
+      'GET /v1.0/drives/b!shared/items/01THEME/content',
+      'PUT /v1.0/drives/b!site/items/01PAGES:/about.html:/content',
+    ]);
+    const put = calls[2]!;
+    expect(put.query.get('@microsoft.graph.conflictBehavior')).toBe('fail');
+    expect(put.headers.get('content-type')).toBe('application/octet-stream');
+    // The byte order mark is dropped where the theme lands mid-file, and text goes out as UTF-8.
+    expect(new TextDecoder().decode(put.body)).toBe('<head><style>b{}</style></head><p>Hé</p><style>b{}</style>');
+    expect(json()).toMatchObject({ ok: true, id: '01NEW', name: 'about.html' });
+  });
+
+  it('keeps a byte order mark at the very start of a composed file', async () => {
+    const { calls } = await run('files_compose', { driveId: 'me', filename: 'a.txt', parts: [{ driveId: 'me', path: 'Shared/head.txt' }, { text: 'x' }] }, (call) => {
+      if (call.method === 'GET' && call.path.endsWith('/content')) return new Response(new Uint8Array([0xef, 0xbb, 0xbf, 0x41]));
+      if (call.method === 'GET') return { name: 'head.txt', size: 4, file: {} };
+      return { id: 'n' };
+    });
+    expect(new URL(calls[0]!.url).pathname).toBe('/v1.0/me/drive/root:/Shared/head.txt:');
+    expect([...calls.at(-1)!.body]).toEqual([0xef, 0xbb, 0xbf, 0x41, 0x78]);
+  });
+
+  it('refuses parts that are neither text nor a file, before calling Graph', async () => {
+    for (const part of [{ text: 'a', driveId: 'me', itemId: 'x' }, { driveId: 'me' }, { itemId: 'x' }, {}, { driveId: 'me', itemId: 'x', path: 'a' }]) {
+      const { result, calls } = await run('files_compose', { driveId: 'me', filename: 'a.txt', parts: [part] });
+      expect(result.isError, JSON.stringify(part)).toBe(true);
+      expect(calls).toEqual([]);
+    }
+    const { result, calls } = await run('files_compose', {
+      driveId: 'me',
+      filename: 'a.txt',
+      parts: Array.from({ length: 11 }, (_, index) => ({ driveId: 'me', itemId: `f${index}` })),
+    });
+    expect(textOf(result)).toContain('at most 10 different files');
+    expect(calls).toEqual([]);
+  });
+
+  it('writes nothing when a part is a folder or the result would be too large', async () => {
+    const folder = await run('files_compose', { driveId: 'me', filename: 'a.txt', parts: [{ driveId: 'me', itemId: 'F' }] }, () => ({ name: 'Docs', folder: { childCount: 2 } }));
+    expect(folder.text).toContain('"Docs" is a folder, not a file');
+    expect(folder.calls.map((call) => call.method)).toEqual(['GET']);
+    const large = await run('files_compose', { driveId: 'me', filename: 'a.txt', parts: [{ text: 'x' }, { driveId: 'me', itemId: 'big' }] }, () => ({ name: 'big.bin', size: 4 * 1024 * 1024, file: {} }));
+    expect(large.text).toContain('larger than 4 MB');
+    expect(large.calls.map((call) => call.path)).toEqual(['/me/drive/items/big']);
+  });
+
+  it('shows a file\'s quickXorHash, to check an upload against', async () => {
+    const { json } = await run('files_get_item', { driveId: 'me', itemId: '01A' }, () => ({ id: '01A', name: 'a.bin', size: 3, file: { mimeType: 'application/octet-stream', hashes: { quickXorHash: 'AQAAAAAAAAAAAAAAAwAAAAAAAAA=' } } }));
+    expect(json()).toMatchObject({ id: '01A', size: 3, quickXorHash: 'AQAAAAAAAAAAAAAAAwAAAAAAAAA=' });
+  });
+
   it('deletes to the recycle bin with a plain DELETE on the item', async () => {
     const { calls } = await run('files_delete', { driveId: 'me', itemId: '01ABC' }, () => undefined);
     expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual(['DELETE /me/drive/items/01ABC']);

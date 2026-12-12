@@ -5,13 +5,16 @@
  *
  *   npm run test:e2e
  */
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { Client, StreamableHTTPClientTransport, type OAuthClientProvider } from '@modelcontextprotocol/client';
-import { ACCOUNTS, ADMIN_APP, REPLACEMENT_APP, SECRETS, startMockMicrosoft, TENANT, USER_APP, type MockMicrosoft } from './mock-microsoft.ts';
+import { ACCOUNTS, ADMIN_APP, LIBRARY, REPLACEMENT_APP, SECRETS, startMockMicrosoft, TENANT, USER_APP, type MockMicrosoft } from './mock-microsoft.ts';
+import { quickXorHash } from './quickxorhash.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PORT = 8792;
@@ -441,6 +444,50 @@ async function main(): Promise<void> {
 
     const upload = await run(client, 'files_upload', { driveId: 'me', filename: 'a.txt', content: 'hello' });
     check('a refusal by Graph names the missing permission', upload.isError === true && textOf(upload).includes('HTTP 403') && textOf(upload).includes('Files.ReadWrite.All') && textOf(upload).includes('Entra app registration'), textOf(upload));
+    console.log('\nUploading without the content going through a tool argument');
+    // A 50 KB page and a 20 KB binary, on the caller's disk.
+    const pageFile = join(state, 'page.html');
+    const paragraphs = Array.from({ length: 2000 }, (_, index) => `<p>Paragraph ${index}: café, naïve, 東京.</p>\n`).join('');
+    await writeFile(pageFile, Buffer.from(`<!doctype html><title>Page</title>\n${paragraphs}`).subarray(0, 50 * 1024));
+    const binaryFile = join(state, 'logo.bin');
+    await writeFile(binaryFile, randomBytes(20 * 1024));
+    const graphBefore = graphCalls();
+    for (const [local, filename] of [[pageFile, 'page.html'], [binaryFile, 'logo.bin']] as const) {
+      const args = { driveId: LIBRARY, parentItemId: 'pages', filename };
+      const started = await run(client, 'files_create_upload_session', args);
+      const session = jsonOf(started);
+      check(`${filename}: the session is created in the folder, failing if the name is taken`, started.isError !== true && microsoft.seen.at(-1)!.path === `/v1.0/drives/${LIBRARY}/items/pages:/${filename}:/createUploadSession` && JSON.parse(microsoft.seen.at(-1)!.body).item['@microsoft.graph.conflictBehavior'] === 'fail', textOf(started).slice(0, 300));
+      check(`${filename}: the answer gives the upload address, when it expires and how to use it`, session.uploadUrl?.startsWith(`${microsoft.url}/upload/`) && session.expirationDateTime && session.howToUpload?.includes('Content-Range'), session);
+      // What the caller's shell does with it: the bytes go straight from the file to the upload address.
+      // Asynchronously: the stand-in that answers runs in this process.
+      const bytes = await readFile(local);
+      const { stdout: answer } = await promisify(execFile)('curl', ['-sS', '--noproxy', '*', '-T', local, '-H', `Content-Range: bytes 0-${bytes.length - 1}/${bytes.length}`, session.uploadUrl], { encoding: 'utf8', timeout: 30_000 });
+      const uploaded = JSON.parse(answer);
+      check(`${filename}: one PUT of the whole file creates it`, uploaded.name === filename && uploaded.size === bytes.length, answer.slice(0, 300));
+      const stored = jsonOf(await run(client, 'files_get_item', { driveId: LIBRARY, itemId: uploaded.id }));
+      check(`${filename}: the stored file's quickXorHash matches the local file`, stored.quickXorHash === quickXorHash(bytes) && stored.size === bytes.length, { stored: stored.quickXorHash, local: quickXorHash(bytes) });
+    }
+    check('the upload address was used without the person\'s token', microsoft.uploads.length === 2 && microsoft.uploads.every((upload) => upload.authorization === ''), microsoft.uploads);
+    check('the content never passed through the Worker', microsoft.seen.slice(graphBefore).every((request) => request.body.length < 200), microsoft.seen.slice(graphBefore).map((request) => request.body.length));
+    const taken = await run(client, 'files_create_upload_session', { driveId: LIBRARY, parentItemId: 'pages', filename: 'page.html' });
+    check('a name that is taken is refused unless ifExists says otherwise', taken.isError === true && textOf(taken).includes('HTTP 409'), textOf(taken));
+    const replacing = jsonOf(await run(client, 'files_create_upload_session', { driveId: LIBRARY, parentItemId: 'pages', filename: 'page.html', ifExists: 'replace' }));
+    check('ifExists replace is passed on', typeof replacing.uploadUrl === 'string' && JSON.parse(microsoft.seen.at(-1)!.body).item['@microsoft.graph.conflictBehavior'] === 'replace');
+
+    const downloadsBefore = microsoft.downloads.length;
+    const composed = await run(client, 'files_compose', {
+      driveId: LIBRARY,
+      parentItemId: 'pages',
+      filename: 'about.html',
+      parts: [{ text: '<!doctype html><head>' }, { driveId: LIBRARY, itemId: 'theme' }, { text: '</head><body>About us</body>' }],
+    });
+    const aboutId = jsonOf(composed).id;
+    const about = [...microsoft.library.values()].find((entry) => entry.id === aboutId);
+    check('a file is composed from text and a stored file, its byte order mark left out', composed.isError !== true && about?.bytes.toString('utf8') === '<!doctype html><head><style>body{font-family:Georgia}</style></head><body>About us</body>', about?.bytes.toString('utf8') ?? textOf(composed));
+    check('the stored file was read through its download link, without the token', microsoft.downloads.length === downloadsBefore + 1 && microsoft.downloads.at(-1)!.authorization === '', microsoft.downloads.slice(downloadsBefore));
+    const folderPart = await run(client, 'files_compose', { driveId: LIBRARY, filename: 'x.html', parts: [{ driveId: LIBRARY, itemId: 'pages' }] });
+    check('a folder is refused as a part, and nothing is written', folderPart.isError === true && textOf(folderPart).includes('is a folder') && microsoft.seen.at(-1)!.method === 'GET', textOf(folderPart));
+
     const directory = await run(client, 'people_search_directory', { query: 'bob' });
     check('Graph decides what the app may read: a directory search the app was not granted is refused', directory.isError === true && textOf(directory).includes('Authorization_RequestDenied'), textOf(directory));
 

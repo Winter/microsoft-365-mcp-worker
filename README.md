@@ -25,9 +25,9 @@
 - **Two endpoints, two Entra apps**: `/mcp` is Microsoft 365 for everyone (mail, calendar, files, Teams, people). `/admin/mcp` is tenant administration (users, groups, roles, devices, Intune, logs, security). Each signs in through its own Entra app registration, so a token issued to a regular user can never carry administrator permissions.
 - **Everyone signs in as themselves**: every call is made with the signed-in person's own Microsoft Graph token. Microsoft 365 applies their mailbox, their file access and their roles. The Worker has no access of its own.
 - **Each person chooses what their connection may do**: the sign-in page lists features such as "Outlook mail: send". Only reading is ticked to begin with.
-- **Small footprint**: 142 tools, but the assistant is given three per endpoint (find, describe, call), about 2 KiB, and looks up the rest as it needs them.
+- **Small footprint**: 144 tools, but the assistant is given three per endpoint (find, describe, call), about 2 KiB, and looks up the rest as it needs them.
 - **Every tool has a risk rating**: low, medium, high or critical, by the worst a misled assistant could do with it. People see it when they choose features, the assistant sees it with every tool and is told to check with the user before anything high or critical.
-- **Admin tools are read-only until you say otherwise**: the shipped `permissions.json` enables all 61 everyday tools and the 55 read-only admin tools. Nothing that changes the tenant runs until you allow it.
+- **Admin tools are read-only until you say otherwise**: the shipped `permissions.json` enables all 63 everyday tools and the 55 read-only admin tools. Nothing that changes the tenant runs until you allow it.
 - **Fails closed**: a missing secret or an invalid policy stops the server instead of running it open.
 
 > [!NOTE]
@@ -322,7 +322,7 @@ class and the Graph permission it needs.
 |---|---|---|
 | Microsoft 365 | `mail` | Search, read, threads, attachments, drafts, send, reply, forward, categories, folders, inbox rules, automatic replies, move to Deleted Items and back |
 | | `calendar` | List and search events, availability, meeting time suggestions, create, update, respond, delete |
-| | `files` | Search OneDrive and SharePoint, browse, read (text, Word, Excel, PowerPoint), upload, update, folders, move, rename, copy, recycle |
+| | `files` | Search OneDrive and SharePoint, browse, read (text, Word, Excel, PowerPoint), upload (in the call, or from the client's own shell), build a file from parts, update, folders, move, rename, copy, recycle |
 | | `teams` | Teams, channels, chats, messages, message search, start a chat, send and reply with @mentions |
 | | `people` | Your profile, people you work with, the directory |
 | Microsoft 365 Admin | `users`, `groups`, `roles`, `tenant` | Users and their sign-in methods, licences, groups, role assignments, domains |
@@ -330,6 +330,20 @@ class and the Graph permission it needs.
 | | `apps`, `policies` | App registrations, enterprise apps and their grants, Conditional Access, authentication policies |
 | | `audit`, `security`, `service`, `reports` | Sign-in and audit logs, alerts, incidents, risky users, secure score, advanced hunting, service health, usage reports |
 | | `graph` | `graph_get`: a read-only GET on any Graph path, for what no named tool covers |
+
+**Uploading files.** `files_upload` takes the file's content as a tool
+argument, so the assistant has to write out every byte: a 45 KB page costs
+minutes and tens of thousands of tokens, and a binary file more, as base64.
+An assistant with a shell and the file on disk, such as Claude Code, can use
+`files_create_upload_session` instead. The server asks Microsoft 365 for an
+upload address, and the shell sends the file there with `curl`, so the
+content never passes through the assistant. That shell must be able to reach
+your SharePoint host, such as `contoso.sharepoint.com` (or
+`contoso-my.sharepoint.com` for OneDrive): in a sandbox with a network
+allowlist, add it. Where it cannot, `files_compose` keeps calls small another
+way. It builds a file from text and from files already in SharePoint, so a
+block stored once, such as the styles every page shares, is not sent again
+with each page.
 
 <details>
 <summary><strong>Compared with Claude's built-in Microsoft 365 connector</strong></summary>
@@ -350,7 +364,7 @@ filters).
 | `outlook_calendar_search`, `outlook_create_event`, `…_update_event`, `…_delete_event`, `outlook_respond_to_event` | `calendar_list_events`, `calendar_get_event`, `calendar_create_event`, `calendar_update_event`, `calendar_delete_event`, `calendar_respond_to_event` |
 | `outlook_find_available_time`, `find_meeting_availability` | `calendar_get_schedule`, `calendar_find_meeting_times` |
 | `sharepoint_search`, `sharepoint_folder_search`, `read_resource` | `files_search`, `files_search_sites`, `files_list_drives`, `files_list_children`, `files_get_item`, `files_read` |
-| `sharepoint_upload_file`, `…_update_file`, `…_create_folder`, `…_move_item`, `…_rename_item`, `…_copy_item`, `…_delete_item` | `files_upload`, `files_update_content`, `files_create_folder`, `files_move`, `files_copy`, `files_delete` |
+| `sharepoint_upload_file`, `…_update_file`, `…_create_folder`, `…_move_item`, `…_rename_item`, `…_copy_item`, `…_delete_item` | `files_upload`, `files_create_upload_session`, `files_compose`, `files_update_content`, `files_create_folder`, `files_move`, `files_copy`, `files_delete` |
 | `teams_list_teams`, `…_list_channels`, `…_list_channel_messages`, `teams_list_chats`, `chat_message_search` | `teams_list_teams`, `teams_list_channels`, `teams_list_channel_messages`, `teams_list_chats`, `teams_list_chat_messages`, `teams_search_messages` |
 | `teams_create_chat`, `teams_send_chat_message`, `teams_send_channel_message`, `teams_reply_channel_message` | `teams_create_chat`, `teams_send_chat_message`, `teams_send_channel_message`, `teams_reply_to_channel_message` |
 | `search_people`, `get_me`, `get_granted_scopes` | `people_search`, `people_search_directory`, `people_get_user`, `profile_get_me`, `m365_connection` (and the `m365_find_tools` overview) |
@@ -373,7 +387,7 @@ Every tool has exactly one access class:
 | Class | Meaning | Microsoft 365 | Admin |
 |---|---|---:|---:|
 | `read` | Look things up. Changes nothing. | 29 | 55 |
-| `write` | Create and change things: drafts, events, files, folders, rules; for administrators, users, groups and licences. | 18 | 10 |
+| `write` | Create and change things: drafts, events, files, folders, rules; for administrators, users, groups and licences. | 20 | 10 |
 | `send` | Send as you: mail, Teams messages, replies to invitations. | 8 | 0 |
 | `delete` | Remove things: mail to Deleted Items, files to the recycle bin; for administrators, delete users, groups and devices. | 6 | 3 |
 | `execute` | Act on accounts and devices: revoke sessions, block sign-in, reset passwords, assign roles, lock, retire or wipe devices. | 0 | 13 |
@@ -389,7 +403,7 @@ a rule keeps acting on every new message with nobody watching.
 | Risk | Meaning | Microsoft 365 | Admin |
 |---|---|---:|---:|
 | low | Little harm even if misused: reads settings, structure or what everyone in the organization can see, or makes a small change only you notice and can undo at once. | 26 | 34 |
-| medium | Misuse exposes confidential information to the assistant, or causes disruption you or an administrator can undo: reading mail, files, chats, logs or personal data; filing, editing, moving or trashing things; signing someone out. | 21 | 26 |
+| medium | Misuse exposes confidential information to the assistant, or causes disruption you or an administrator can undo: reading mail, files, chats, logs or personal data; filing, editing, moving or trashing things; signing someone out. | 23 | 26 |
 | high | Misuse reaches other people or is slow or impossible to undo: sending as you, rules and replies that keep acting on their own, deleting shared files, changing other people's accounts, groups, licences, devices or security status. | 14 | 14 |
 | critical | Misuse can hand over control of an account or administrator power, switch off a protection, or destroy data beyond recovery. | 0 | 7 |
 
@@ -554,6 +568,12 @@ Worker; the token itself carries everything granted to the app. In
   sign-in for an app of their own. A person who approves it and signs in gives
   that app their access. The sign-in page shows the app's name and where
   access will be sent, so read it before continuing.
+- **An upload address is a credential in the assistant's hands.**
+  `files_create_upload_session` returns an address that writes one file,
+  without a token, until it expires. The server never logs it and tells the
+  assistant to use it only for that upload, but it cannot stop an assistant
+  that was talked into passing it on. The address can write that one file and
+  nothing else, and it needs `files.write`, which starts unticked at sign-in.
 - **Rate limiting is a brake.** Each sign-in step allows ten attempts a minute
   per visitor, counted per Cloudflare location.
 
@@ -640,7 +660,7 @@ new category or access class is off until `permissions.json` allows it.
 | Path | What it is |
 |---|---|
 | `permissions.json` | The policy. |
-| `src/catalog/` | The 142 tools, one file per area. |
+| `src/catalog/` | The 144 tools, one file per area. |
 | `src/catalog/risk.ts` | The risk rating of every tool. |
 | `src/permissions.ts` | Reads and enforces the policy. |
 | `src/graph.ts` | The Microsoft Graph client: paths, paging, downloads, response shaping. |
@@ -665,8 +685,11 @@ new category or access class is off until `permissions.json` allows it.
   from PDFs (they are returned as files, up to 1 MB), no meeting transcripts
   or recordings, no SharePoint pages or lists, and dates must be ISO 8601
   rather than phrases such as "last week".
-- **Size limits**: uploads up to 4 MB (no upload sessions), downloads up to
-  10 MB, files returned as files up to 1 MB.
+- **Size limits**: `files_upload`, `files_update_content` and
+  `files_compose` write up to 4 MB. `files_create_upload_session` has no
+  limit of its own, but only an assistant whose shell can reach your
+  SharePoint host can use it. Downloads up to 10 MB, files returned as files
+  up to 1 MB.
 - **Some tools need extra licences**: sign-in logs and Conditional Access need
   Entra ID P1, risk tools need P2, advanced hunting needs Defender XDR, Intune
   tools need Intune. Microsoft's refusal is passed on with an explanation.
