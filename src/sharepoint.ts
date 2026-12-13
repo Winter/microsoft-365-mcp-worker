@@ -100,6 +100,8 @@ export class SharePoint {
   readonly #graph: Graph;
   readonly #scopes: readonly string[];
   #token?: ResourceToken;
+  /** Shared by requests made at the same time, so they wait for one token instead of each asking Entra. */
+  #pending?: Promise<ResourceToken>;
 
   /** `scopes` are the SharePoint permissions the tool needs, asked for when the server is not in preapproved mode. */
   constructor(graph: Graph, site: Site, scopes: readonly string[]) {
@@ -117,16 +119,17 @@ export class SharePoint {
     if (this.#token) return this.#token;
     const source = this.#graph.session.resourceToken;
     if (!source) throw new GraphError(401, 'no_sharepoint_token', 'This sign-in cannot be used for SharePoint. Reconnect to this server and sign in again.', undefined, 'SharePoint');
-    this.#token = await source(this.site.origin, this.#scopes);
+    this.#pending ??= source(this.site.origin, this.#scopes).finally(() => (this.#pending = undefined));
+    this.#token = await this.#pending;
     return this.#token;
   }
 
   #url(request: SharePointRequest): string {
     if (!request.path.startsWith('/')) throw new Error('sharepoint path must start with /');
     const base = `${this.site.url}/_api`;
-    // "$" stays readable, as OData expects it in parameter names; spaces go out as %20.
+    // "$" and "@" stay readable, as OData expects them in parameter names; spaces go out as %20.
     const search = Object.entries(request.query ?? {})
-      .map(([name, value]) => `${encodeURIComponent(name).replace(/%24/g, '$')}=${encodeURIComponent(value)}`)
+      .map(([name, value]) => `${encodeURIComponent(name).replace(/%24/g, '$').replace(/%40/g, '@')}=${encodeURIComponent(value)}`)
       .join('&');
     const url = `${base}${request.path}${search ? `?${search}` : ''}`;
     // As for Graph: after normalisation the request must still be for this site and the path the tool built.

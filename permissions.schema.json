@@ -375,6 +375,14 @@
               "type": "boolean",
               "description": "Read a file (files, read, medium risk)"
             },
+            "files_list_versions": {
+              "type": "boolean",
+              "description": "List the versions of a file (files, read, low risk)"
+            },
+            "files_read_version": {
+              "type": "boolean",
+              "description": "Read an earlier version of a file (files, read, medium risk)"
+            },
             "files_upload": {
               "type": "boolean",
               "description": "Upload a new file (files, write, medium risk)"
@@ -402,6 +410,10 @@
             "files_copy": {
               "type": "boolean",
               "description": "Copy a file or folder (files, write, medium risk)"
+            },
+            "files_restore_version": {
+              "type": "boolean",
+              "description": "Restore an earlier version of a file (files, write, medium risk)"
             },
             "files_delete": {
               "type": "boolean",
@@ -462,6 +474,46 @@
             "sites_add_column": {
               "type": "boolean",
               "description": "Add a column to a list (sites, write, medium risk)"
+            },
+            "sites_list_pages": {
+              "type": "boolean",
+              "description": "List the pages of a site (sites, read, low risk)"
+            },
+            "sites_get_page": {
+              "type": "boolean",
+              "description": "Read a page (sites, read, medium risk)"
+            },
+            "sites_create_page": {
+              "type": "boolean",
+              "description": "Create a page (sites, write, medium risk)"
+            },
+            "sites_update_page": {
+              "type": "boolean",
+              "description": "Change a page (sites, write, medium risk)"
+            },
+            "sites_publish_page": {
+              "type": "boolean",
+              "description": "Publish a page (sites, write, medium risk)"
+            },
+            "sites_delete_page": {
+              "type": "boolean",
+              "description": "Delete a page (sites, delete, high risk)"
+            },
+            "sites_get_home_page": {
+              "type": "boolean",
+              "description": "Show the home page of a site (sites, read, low risk)"
+            },
+            "sites_set_home_page": {
+              "type": "boolean",
+              "description": "Set the home page of a site (sites, write, medium risk)"
+            },
+            "sites_list_recycle_bin": {
+              "type": "boolean",
+              "description": "List a site's recycle bin (sites, read, medium risk)"
+            },
+            "sites_restore_from_recycle_bin": {
+              "type": "boolean",
+              "description": "Restore from a site's recycle bin (sites, write, medium risk)"
             },
             "teams_list_teams": {
               "type": "boolean",

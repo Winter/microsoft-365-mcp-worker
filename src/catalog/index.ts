@@ -8,6 +8,7 @@ import { fileTools } from './files.ts';
 import { mailTools } from './mail.ts';
 import { peopleTools } from './people.ts';
 import { RISK, rate } from './risk.ts';
+import { siteContentTools } from './site-content.ts';
 import { siteTools } from './sites.ts';
 import { teamsTools } from './teams.ts';
 
@@ -43,6 +44,7 @@ export const TOOLS: readonly Tool[] = [
   ...calendarTools,
   ...fileTools,
   ...siteTools,
+  ...siteContentTools,
   ...teamsTools,
   ...peopleTools,
   ...userAdminTools,

@@ -280,6 +280,57 @@ const tools: Omit<ToolSpec, 'profile' | 'category'>[] = [
     },
   },
 
+  {
+    name: 'files_list_versions',
+    access: 'read',
+    title: 'List the versions of a file',
+    description:
+      'The saved versions of a file, newest first: each version\'s id, when it was saved, by whom and its size. The first is the current version. ' +
+      'Read an older one with files_read_version, or bring it back with files_restore_version.',
+    input: { driveId, itemId, path: itemPath },
+    required: ['driveId'],
+    scopes: READ,
+    keywords: ['sharepoint', 'onedrive', 'version history', 'versions', 'history', 'previous version', 'undo', 'changes'],
+    async run(graph, a) {
+      const page = await graph.list({ path: under(item(a), 'versions') });
+      return {
+        json: {
+          value: page.value.map((entry) => ({
+            id: entry.id,
+            lastModifiedDateTime: entry.lastModifiedDateTime,
+            ...(entry.lastModifiedBy?.user?.displayName ? { lastModifiedBy: entry.lastModifiedBy.user.displayName } : {}),
+            size: entry.size,
+          })),
+          ...(page.nextCursor ? { note: 'More versions exist than Graph returned in one page.' } : {}),
+        },
+      };
+    },
+  },
+  {
+    name: 'files_read_version',
+    access: 'read',
+    title: 'Read an earlier version of a file',
+    description: 'The content of one saved version of a file, the way files_read gives the current one. Version ids come from files_list_versions.',
+    input: {
+      driveId,
+      itemId,
+      path: itemPath,
+      versionId: id('Id of the version, e.g. "3.0", from files_list_versions.'),
+      offset: { type: 'integer', minimum: 0, description: 'Character to start from (default 0).' },
+      asFile: flag('Return the file itself instead of its text.'),
+    },
+    required: ['driveId', 'versionId'],
+    scopes: READ,
+    keywords: ['sharepoint', 'onedrive', 'version history', 'previous version', 'old version', 'compare', 'diff'],
+    async run(graph, a) {
+      const address = item(a);
+      const found = await graph.json({ path: address, query: { $select: 'id,name,file,folder' } });
+      if (found.folder) throw new ArgumentError('That is a folder. Folders have no versions.');
+      const { bytes, mimeType } = await graph.download({ path: `${address}${p`/versions/${a.versionId}/content`}` });
+      return renderFile(bytes, `${found.name ?? 'file'} (version ${a.versionId})`, found.file?.mimeType ?? mimeType, { offset: a.offset, maxChars: graph.maxResponseChars, asFile: a.asFile });
+    },
+  },
+
   // --- write --------------------------------------------------------------
   {
     name: 'files_upload',
@@ -495,6 +546,22 @@ const tools: Omit<ToolSpec, 'profile' | 'category'>[] = [
         if (status?.status === 'failed') throw new ArgumentError(`The copy failed: ${String(status.error?.message ?? status.error?.code ?? 'no reason given').slice(0, 300)}`);
       }
       return { json: { ok: true, finished: false, message: 'The copy is still running in Microsoft 365. It will finish on its own: check the destination folder in a little while rather than copying again.' } };
+    },
+  },
+
+  {
+    name: 'files_restore_version',
+    access: 'write',
+    title: 'Restore an earlier version of a file',
+    description:
+      'Makes an earlier version of a file the current one. The content it replaces is kept as a version too, so this can be undone the same way.',
+    input: { driveId, itemId, path: itemPath, versionId: id('Id of the version to bring back, from files_list_versions.') },
+    required: ['driveId', 'versionId'],
+    scopes: WRITE,
+    keywords: ['sharepoint', 'onedrive', 'version history', 'restore version', 'roll back', 'revert', 'undo'],
+    async run(graph, a) {
+      await graph.json({ method: 'POST', path: `${item(a)}${p`/versions/${a.versionId}/restoreVersion`}` });
+      return done(`Version ${a.versionId} is the current version again.`);
     },
   },
 

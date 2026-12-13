@@ -78,6 +78,9 @@ export const RISK: Readonly<Record<string, Rating>> = {
   files_create_folder: 'low',
   files_move: 'medium',
   files_copy: 'medium',
+  files_list_versions: 'low',
+  files_read_version: 'medium',
+  files_restore_version: 'medium',
   files_delete: ['high', 'Can remove a whole folder tree from a shared library, for everyone who works in it, until someone restores it from the recycle bin.'],
 
   // --- Microsoft 365: SharePoint sites -----------------------------------------
@@ -98,6 +101,19 @@ export const RISK: Readonly<Record<string, Rating>> = {
   sites_delete_item: ['high', 'Removes a row of shared data for everyone who works with the list; getting it back depends on the site\'s recycle bin.'],
   sites_create_list: 'medium',
   sites_add_column: 'medium',
+  sites_list_pages: 'low',
+  sites_get_page: 'medium',
+  sites_create_page: 'medium',
+  sites_update_page: 'medium',
+  sites_publish_page: 'medium',
+  sites_delete_page: [
+    'high',
+    "Takes a page away from everyone who uses the site, and breaks every link and menu entry that points to it, until someone restores it from the site's recycle bin.",
+  ],
+  sites_get_home_page: 'low',
+  sites_set_home_page: 'medium',
+  sites_list_recycle_bin: 'medium',
+  sites_restore_from_recycle_bin: 'medium',
 
   // --- Microsoft 365: Teams --------------------------------------------------
   teams_list_teams: 'low',

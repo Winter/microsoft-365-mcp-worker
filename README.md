@@ -25,7 +25,7 @@
 - **Two endpoints, two Entra apps**: `/mcp` is Microsoft 365 for everyone (mail, calendar, files, SharePoint sites, Teams, people). `/admin/mcp` is tenant administration (users, groups, roles, devices, Intune, logs, security). Each signs in through its own Entra app registration, so a token issued to a regular user can never carry administrator permissions.
 - **Everyone signs in as themselves**: every call is made with the signed-in person's own Microsoft Graph token. Microsoft 365 applies their mailbox, their file access and their roles. The Worker has no access of its own.
 - **Each person chooses what their connection may do**: the sign-in page lists features such as "Outlook mail: send". Only reading is ticked to begin with.
-- **Small footprint**: 158 tools, but the assistant is given three per endpoint (find, describe, call), about 2 KiB, and looks up the rest as it needs them.
+- **Small footprint**: 171 tools, but the assistant is given three per endpoint (find, describe, call), about 2 KiB, and looks up the rest as it needs them.
 - **Every tool has a risk rating**: low, medium, high or critical, by the worst a misled assistant could do with it. People see it when they choose features, the assistant sees it with every tool and is told to check with the user before anything high or critical.
 - **Admin tools are read-only until you say otherwise**: the shipped `permissions.json` enables all 63 everyday tools and the 55 read-only admin tools. Nothing that changes the tenant runs until you allow it.
 - **Fails closed**: a missing secret or an invalid policy stops the server instead of running it open.
@@ -328,8 +328,8 @@ class and the Graph permission it needs.
 |---|---|---|
 | Microsoft 365 | `mail` | Search, read, threads, attachments, drafts, send, reply, forward, categories, folders, inbox rules, automatic replies, move to Deleted Items and back |
 | | `calendar` | List and search events, availability, meeting time suggestions, create, update, respond, delete |
-| | `files` | Search OneDrive and SharePoint, browse, read (text, Word, Excel, PowerPoint), upload (in the call, or from the client's own shell), build a file from parts, update, folders, move, rename, copy, recycle |
-| | `sites` | On the SharePoint sites you allow: the left-hand menu (read, add, change, reorder, remove links), and lists (read, add, change and delete items, create lists, add columns) |
+| | `files` | Search OneDrive and SharePoint, browse, read (text, Word, Excel, PowerPoint), upload (in the call, or from the client's own shell), build a file from parts, update, folders, move, rename, copy, recycle, version history (list, read and restore earlier versions) |
+| | `sites` | On the SharePoint sites you allow: native pages and news posts (read, create, change, publish, delete), the home page, the left-hand menu (read, add, change, reorder, remove links), lists (read, add, change and delete items, create lists, add columns), and the recycle bin (list, restore) |
 | | `teams` | Teams, channels, chats, messages, message search, start a chat, send and reply with @mentions |
 | | `people` | Your profile, people you work with, the directory |
 | Microsoft 365 Admin | `users`, `groups`, `roles`, `tenant` | Users and their sign-in methods, licences, groups, role assignments, domains |
@@ -459,7 +459,17 @@ out of the repository. To change it, put it again.
 
 - **Lists** go through Microsoft Graph and need `Sites.Read.All`,
   `Sites.ReadWrite.All` (items) or `Sites.Manage.All` (new lists and columns).
-- **The left-hand menu** (quick launch) is not in Graph. The server uses
+- **Pages** go through Microsoft Graph and need `Sites.Read.All` or
+  `Sites.ReadWrite.All`. They are native SharePoint pages made of sections
+  of simple HTML (headings, paragraphs, lists, tables, links): styles,
+  scripts and images are refused, and the site's own look applies. A new or
+  changed page is a draft until it is published. The site's home page
+  cannot be deleted.
+- **The home page and the recycle bin**, like the menu, are not in Graph and
+  go through SharePoint's own REST API: reading needs `AllSites.Read`,
+  restoring from the recycle bin `AllSites.Write`, and setting the home page
+  `AllSites.Manage` (or, if SharePoint refuses, `AllSites.FullControl`).
+- **The left-hand menu** (quick launch) is not in Graph either. The server uses
   SharePoint's own REST API (`/_api/web/navigation`) with a SharePoint token
   it gets from the same sign-in, so nobody signs in again. The app
   registration needs the **SharePoint** delegated permission
@@ -705,7 +715,7 @@ new category or access class is off until `permissions.json` allows it.
 | Path | What it is |
 |---|---|
 | `permissions.json` | The policy. |
-| `src/catalog/` | The 158 tools, one file per area. |
+| `src/catalog/` | The 171 tools, one file per area. |
 | `src/catalog/risk.ts` | The risk rating of every tool. |
 | `src/permissions.ts` | Reads and enforces the policy. |
 | `src/graph.ts` | The Microsoft Graph client: paths, paging, downloads, response shaping. |
@@ -728,8 +738,8 @@ new category or access class is off until `permissions.json` allows it.
   can be left out.
 - **Gaps compared with Claude's Microsoft 365 connector**: no text extraction
   from PDFs (they are returned as files, up to 1 MB), no meeting transcripts
-  or recordings, no SharePoint pages (beyond uploading them as files) or
-  page publishing, and dates must be ISO 8601
+  or recordings, no images or web parts other than text on SharePoint pages,
+  no OneDrive recycle bin, and dates must be ISO 8601
   rather than phrases such as "last week".
 - **Size limits**: `files_upload`, `files_update_content` and
   `files_compose` write up to 4 MB. `files_create_upload_session` has no
