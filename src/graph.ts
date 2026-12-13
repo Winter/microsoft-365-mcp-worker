@@ -16,16 +16,24 @@ export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 /** Microsoft could not be reached. Safe to show to the caller. */
 export class UpstreamError extends Error {}
 
-/** Graph answered with an error. `message` is safe to show to the caller. */
+/** Which Microsoft service answered with an error, as the caller is told. */
+export type Service = 'Microsoft Graph' | 'SharePoint' | 'Microsoft Entra';
+
+/** Graph (or SharePoint, or Entra on its behalf) answered with an error. `message` is safe to show to the caller. */
 export class GraphError extends Error {
   readonly status: number;
   readonly code: string;
   readonly retryAfter?: string;
-  constructor(status: number, code: string, message: string, retryAfter?: string) {
+  readonly service: Service;
+  /** For SharePoint: the SharePoint permissions the token the request was made with carried. */
+  readonly granted?: string[];
+  constructor(status: number, code: string, message: string, retryAfter?: string, service: Service = 'Microsoft Graph', granted?: string[]) {
     super(message);
     this.status = status;
     this.code = code;
     this.retryAfter = retryAfter;
+    this.service = service;
+    this.granted = granted;
   }
 }
 
@@ -105,6 +113,15 @@ export interface GraphReply {
   text: string;
 }
 
+/** An access token for a service other than Graph, such as one SharePoint host. */
+export interface ResourceToken {
+  accessToken: string;
+  /** When it stops working, in milliseconds since 1970. */
+  expiresAt: number;
+  /** The permissions it carries, without the resource prefix, e.g. ["AllSites.Manage"]. */
+  scopes: string[];
+}
+
 /** Who signed in, and with what. Set by the auth layer, never by the request body. */
 export interface Session {
   profile: Profile;
@@ -112,9 +129,14 @@ export interface Session {
   /** Graph permissions Entra granted this sign-in. */
   scopes: string[];
   user: { id: string; upn: string; name: string };
+  /**
+   * Gets a token for another resource (a SharePoint host, as https://contoso.sharepoint.com) from
+   * the same sign-in, asking for `scopes` there. Absent where the sign-in cannot do that.
+   */
+  resourceToken?: (resource: string, scopes: readonly string[]) => Promise<ResourceToken>;
 }
 
-function describeFailure(error: unknown): string {
+export function describeFailure(error: unknown): string {
   if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) return 'timed out';
   // The detail goes to the operator's logs; the caller only learns that it failed.
   console.error(JSON.stringify({ event: 'upstream_failure', message: error instanceof Error ? error.message : String(error) }));
@@ -155,7 +177,7 @@ export async function readText(response: Response, limit: number): Promise<{ tex
 }
 
 /** Graph's error code and message, trimmed. Graph's messages describe the request, not secrets. */
-function graphError(status: number, text: string, headers: Headers): GraphError {
+export function graphError(status: number, text: string, headers: Headers): GraphError {
   let code = '';
   let message = '';
   try {
@@ -180,6 +202,11 @@ export class Graph {
 
   get maxResponseChars(): number {
     return this.#config.maxResponseChars;
+  }
+
+  /** What the SharePoint client needs from the settings, and nothing else of them. */
+  get sharePointSettings(): { sites: readonly string[]; allowLocal: boolean; fetch?: FetchLike } {
+    return { sites: this.#config.sharePointSites, allowLocal: this.#config.allowCustomHosts, fetch: this.#config.fetch };
   }
 
   /** The address other Graph objects are referred to by in request bodies ("@odata.bind"). */
@@ -399,7 +426,23 @@ function coveredBy(needed: string): string[] {
     add('Directory.ReadWrite.All');
   }
   if (needed === 'RoleManagement.Read.Directory') add('RoleManagement.ReadWrite.Directory');
+  // Site permissions nest: managing lists includes writing items, full control includes everything.
+  const sites = ['Sites.Read.All', 'Sites.ReadWrite.All', 'Sites.Manage.All', 'Sites.FullControl.All'];
+  if (sites.includes(needed)) sites.slice(sites.indexOf(needed) + 1).forEach(add);
   return candidates;
+}
+
+/** SharePoint's own delegated permissions, narrowest first: each includes the ones before it. */
+const SHAREPOINT_LADDER = ['AllSites.Read', 'AllSites.Write', 'AllSites.Manage', 'AllSites.FullControl'];
+
+/** The SharePoint permissions in `needed` that a token carrying `granted` does not hold. */
+export function missingSharePointScopes(granted: readonly string[], needed: readonly string[]): string[] {
+  const have = new Set(granted.map((scope) => scope.toLowerCase()));
+  return needed.filter((scope) => {
+    if (have.has(scope.toLowerCase())) return false;
+    const rung = SHAREPOINT_LADDER.indexOf(scope);
+    return rung === -1 || !SHAREPOINT_LADDER.slice(rung + 1).some((wider) => have.has(wider.toLowerCase()));
+  });
 }
 
 /** The permissions in `needed` that a sign-in with `granted` does not appear to hold. Advisory: Graph decides. */

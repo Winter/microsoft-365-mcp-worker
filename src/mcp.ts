@@ -6,7 +6,7 @@
 import { createMcpHandler, Server, type AuthInfo, type CallToolResult, type McpHttpHandler } from '@modelcontextprotocol/server';
 import { CATEGORIES } from './catalog/index.ts';
 import type { Config } from './config.ts';
-import { fitToBudget, Graph, GraphError, missingScopes, UpstreamError, type Session } from './graph.ts';
+import { fitToBudget, Graph, GraphError, missingScopes, missingSharePointScopes, UpstreamError, type Session } from './graph.ts';
 import { isCallable, type ResolvedTool } from './permissions.ts';
 import { ArgumentError, validateArguments } from './schema.ts';
 import { searchTools } from './search.ts';
@@ -189,7 +189,7 @@ const SHARED_GUIDANCE =
 function instructions(config: Config, profile: Profile): string {
   const names = metaNames(profile);
   const product = PROFILE_INFO[profile].title;
-  const what = profile === 'admin' ? 'Tools for administering a Microsoft 365 tenant: users, groups, roles, devices, Intune, sign-in and audit logs, security.' : 'Tools for your Microsoft 365: Outlook mail and calendar, OneDrive and SharePoint files, Teams, people.';
+  const what = profile === 'admin' ? 'Tools for administering a Microsoft 365 tenant: users, groups, roles, devices, Intune, sign-in and audit logs, security.' : 'Tools for your Microsoft 365: Outlook mail and calendar, OneDrive and SharePoint files, SharePoint site menus and lists, Teams, people.';
   if (config.toolMode === 'compact') {
     return (
       `${what} To keep your context small the ${product} tools are not listed individually: ` +
@@ -231,6 +231,9 @@ function connectionLines(config: Config, grant: Grant): string[] {
     `Features granted to this connection: ${grant.features.join(', ') || 'none'}.`,
     ...(notGranted.length ? [`Features the server offers that were not ticked at sign-in: ${notGranted.join(', ')}. To add one, reconnect and tick it.`] : []),
     `${callable.length} of ${entries.length} tools are available${config.permissions.readOnly ? ' (the server is in read-only mode)' : ''}.`,
+    ...(callable.some((entry) => entry.tool.category === 'sites')
+      ? [`SharePoint sites the sites tools may use: ${config.sharePointSites.join(', ') || 'none (set SHAREPOINT_SITES on the server)'}.`]
+      : []),
   ];
 }
 
@@ -356,11 +359,28 @@ function audit(record: Record<string, unknown>): void {
   console.log(JSON.stringify({ event: 'tool_call', ...record }));
 }
 
-/** What to tell the assistant when Graph refused, with the most likely way out. */
+/** What to tell the assistant when Microsoft refused, with the most likely way out. */
 function explain(error: GraphError, grant: Grant, tool: Tool): string {
-  const detail = `Microsoft Graph answered HTTP ${error.status}${error.code ? ` ${error.code}` : ''}${error.message ? `: ${error.message}` : ''}`;
+  const detail = `${error.service} answered HTTP ${error.status}${error.code ? ` ${error.code}` : ''}${error.message ? `: ${error.message}` : ''}`;
+  // Entra's refusals to issue a SharePoint token already say what to do.
+  if (error.service === 'Microsoft Entra') {
+    return error.status === 401 ? `${detail}\nReconnect to this server and sign in again.` : detail;
+  }
   if (error.status === 401) return `${detail}\nThe Microsoft sign-in is no longer accepted. Reconnect to this server and sign in again.`;
   if (error.status === 403) {
+    if (error.service === 'SharePoint') {
+      const missing = missingSharePointScopes(error.granted ?? [], tool.sharePointScopes ?? []);
+      if (missing.length) {
+        return (
+          `${detail}\nThe SharePoint token of this sign-in carries ${error.granted?.join(', ') || 'no SharePoint permission'}, and "${tool.name}" needs ${missing.join(', ')}. ` +
+          'Whoever runs this server has to add it under API permissions > SharePoint > Delegated permissions on the Entra app registration and grant admin consent.'
+        );
+      }
+      return (
+        `${detail}\nThe SharePoint token carries ${error.granted?.join(', ') || 'no reported permission'}. Either the signed-in account lacks the rights on this site ` +
+        '(changing the menu takes at least Design or Manage Lists rights), or the app registration needs a wider SharePoint permission than it was granted.'
+      );
+    }
     const missing = lacking(grant, tool);
     if (missing.length) {
       return (
@@ -436,7 +456,7 @@ export async function callTool(config: Config, grant: Grant, name: string, rawAr
       return text(error.message, true);
     }
     if (error instanceof GraphError) {
-      audit({ ...base, access: tool.access, risk: tool.risk, outcome: 'graph_error', status: error.status, code: error.code, ms: Date.now() - started });
+      audit({ ...base, access: tool.access, risk: tool.risk, outcome: 'graph_error', service: error.service, status: error.status, code: error.code, ms: Date.now() - started });
       return text(explain(error, grant, tool), true);
     }
     if (error instanceof UpstreamError) {

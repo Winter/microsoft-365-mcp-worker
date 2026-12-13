@@ -17,6 +17,9 @@ export interface Call {
   body: any;
 }
 
+/** The one SharePoint site the test server allows. */
+export const SITE = 'https://contoso.sharepoint.com/sites/IT';
+
 export const EVERYTHING = { version: 1, user: { categories: { '*': 'all' } }, admin: { categories: { '*': 'all' } } };
 
 /**
@@ -66,6 +69,7 @@ export function testConfig(overrides: Partial<Config> & { manifest?: unknown; re
     maxResponseChars: 60_000,
     toolMode: 'compact',
     permissions: resolvePermissions(manifest ?? EVERYTHING, TOOLS, { readOnly }),
+    sharePointSites: [SITE],
     ...rest,
   };
 }

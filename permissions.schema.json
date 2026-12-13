@@ -129,6 +129,31 @@
               ],
               "description": "Files and folders you can open in OneDrive and SharePoint."
             },
+            "sites": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "send",
+                      "delete",
+                      "execute"
+                    ],
+                    "description": "read, write, send, delete, execute"
+                  }
+                }
+              ],
+              "description": "The menu and the lists of the SharePoint sites this server is set up for."
+            },
             "teams": {
               "oneOf": [
                 {
@@ -381,6 +406,62 @@
             "files_delete": {
               "type": "boolean",
               "description": "Delete a file or folder (files, delete, high risk)"
+            },
+            "sites_get_navigation": {
+              "type": "boolean",
+              "description": "Read a site menu (sites, read, low risk)"
+            },
+            "sites_add_navigation_link": {
+              "type": "boolean",
+              "description": "Add a link to a site menu (sites, write, medium risk)"
+            },
+            "sites_update_navigation_link": {
+              "type": "boolean",
+              "description": "Change a link in a site menu (sites, write, medium risk)"
+            },
+            "sites_move_navigation_link": {
+              "type": "boolean",
+              "description": "Reorder a link in a site menu (sites, write, medium risk)"
+            },
+            "sites_remove_navigation_link": {
+              "type": "boolean",
+              "description": "Remove a link from a site menu (sites, delete, high risk)"
+            },
+            "sites_list_lists": {
+              "type": "boolean",
+              "description": "List the lists of a site (sites, read, low risk)"
+            },
+            "sites_get_list": {
+              "type": "boolean",
+              "description": "Show a list and its columns (sites, read, low risk)"
+            },
+            "sites_list_items": {
+              "type": "boolean",
+              "description": "List the items of a list (sites, read, medium risk)"
+            },
+            "sites_get_item": {
+              "type": "boolean",
+              "description": "Show a list item (sites, read, medium risk)"
+            },
+            "sites_create_item": {
+              "type": "boolean",
+              "description": "Add an item to a list (sites, write, medium risk)"
+            },
+            "sites_update_item": {
+              "type": "boolean",
+              "description": "Change a list item (sites, write, medium risk)"
+            },
+            "sites_delete_item": {
+              "type": "boolean",
+              "description": "Delete a list item (sites, delete, high risk)"
+            },
+            "sites_create_list": {
+              "type": "boolean",
+              "description": "Create a list (sites, write, medium risk)"
+            },
+            "sites_add_column": {
+              "type": "boolean",
+              "description": "Add a column to a list (sites, write, medium risk)"
             },
             "teams_list_teams": {
               "type": "boolean",

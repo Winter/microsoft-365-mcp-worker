@@ -6,6 +6,7 @@
 import manifestJson from '../permissions.json' with { type: 'json' };
 import { TOOLS } from './catalog/index.ts';
 import { ManifestError, resolvePermissions, type Permissions } from './permissions.ts';
+import { canonicalSite } from './sharepoint.ts';
 import type { Profile } from './types.ts';
 
 export interface Env {
@@ -19,6 +20,8 @@ export interface Env {
   READ_ONLY?: string | boolean;
   MAX_RESPONSE_CHARS?: string | number;
   TOOL_MODE?: string;
+  /** The SharePoint sites the "sites" tools may touch, by address, separated by commas, spaces or new lines. */
+  SHAREPOINT_SITES?: string;
   /** Development only: stand-ins for Microsoft's sign-in and Graph hosts. */
   MS365_ALLOW_CUSTOM_HOSTS?: string | boolean;
   MS365_LOGIN_URL?: string;
@@ -53,6 +56,12 @@ export interface Config {
   /** compact: three tools (find, describe, call). full: every enabled tool listed individually. */
   toolMode: 'compact' | 'full';
   permissions: Permissions;
+  /**
+   * The SharePoint sites the "sites" tools may read and change, as canonical addresses such as
+   * https://contoso.sharepoint.com/sites/IT. Every other site is refused, whatever the person's own
+   * rights. Empty: the "sites" tools refuse every call.
+   */
+  sharePointSites: string[];
   /** Test seam: replaces the platform's fetch for calls to Microsoft. */
   fetch?: (input: string, init?: RequestInit) => Promise<Response>;
 }
@@ -112,6 +121,19 @@ function customHost(value: unknown, name: string, fallback: string, allowed: boo
     return fallback;
   }
   return url.origin;
+}
+
+function sharePointSites(value: unknown, allowLocal: boolean, problems: string[]): string[] {
+  const sites: string[] = [];
+  for (const entry of text(value).split(/[\s,]+/).filter(Boolean)) {
+    const site = canonicalSite(entry, allowLocal);
+    if (!site) {
+      problems.push(`SHAREPOINT_SITES: "${entry.slice(0, 200)}" is not a SharePoint site address such as https://contoso.sharepoint.com/sites/IT`);
+    } else if (!sites.some((known) => known.toLowerCase() === site.toLowerCase())) {
+      sites.push(site);
+    }
+  }
+  return sites;
 }
 
 export type ConfigResult = { ok: true; config: Config } | { ok: false; problems: string[] };
@@ -178,6 +200,8 @@ export function loadConfig(env: Env): ConfigResult {
   if (rawConsent && rawConsent !== 'preapproved' && rawConsent !== 'incremental') problems.push('MS365_CONSENT_MODE must be preapproved or incremental');
   const consentMode = rawConsent === 'incremental' ? 'incremental' : 'preapproved';
 
+  const sites = sharePointSites(env.SHAREPOINT_SITES, allowCustomHosts, problems);
+
   let permissions: Permissions | undefined;
   try {
     permissions = resolvePermissions(manifestJson, TOOLS, { readOnly });
@@ -189,7 +213,7 @@ export function loadConfig(env: Env): ConfigResult {
   if (problems.length || !permissions) return { ok: false, problems };
   return {
     ok: true,
-    config: { tenant, loginUrl, graphUrl, apps: { user, ...(admin ? { admin } : {}) }, consentMode, adminRequiresRole, allowCustomHosts, maxResponseChars, toolMode, permissions },
+    config: { tenant, loginUrl, graphUrl, apps: { user, ...(admin ? { admin } : {}) }, consentMode, adminRequiresRole, allowCustomHosts, maxResponseChars, toolMode, permissions, sharePointSites: sites },
   };
 }
 

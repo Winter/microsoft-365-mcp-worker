@@ -22,10 +22,10 @@
 
 ---
 
-- **Two endpoints, two Entra apps**: `/mcp` is Microsoft 365 for everyone (mail, calendar, files, Teams, people). `/admin/mcp` is tenant administration (users, groups, roles, devices, Intune, logs, security). Each signs in through its own Entra app registration, so a token issued to a regular user can never carry administrator permissions.
+- **Two endpoints, two Entra apps**: `/mcp` is Microsoft 365 for everyone (mail, calendar, files, SharePoint sites, Teams, people). `/admin/mcp` is tenant administration (users, groups, roles, devices, Intune, logs, security). Each signs in through its own Entra app registration, so a token issued to a regular user can never carry administrator permissions.
 - **Everyone signs in as themselves**: every call is made with the signed-in person's own Microsoft Graph token. Microsoft 365 applies their mailbox, their file access and their roles. The Worker has no access of its own.
 - **Each person chooses what their connection may do**: the sign-in page lists features such as "Outlook mail: send". Only reading is ticked to begin with.
-- **Small footprint**: 144 tools, but the assistant is given three per endpoint (find, describe, call), about 2 KiB, and looks up the rest as it needs them.
+- **Small footprint**: 158 tools, but the assistant is given three per endpoint (find, describe, call), about 2 KiB, and looks up the rest as it needs them.
 - **Every tool has a risk rating**: low, medium, high or critical, by the worst a misled assistant could do with it. People see it when they choose features, the assistant sees it with every tool and is told to check with the user before anything high or critical.
 - **Admin tools are read-only until you say otherwise**: the shipped `permissions.json` enables all 63 everyday tools and the 55 read-only admin tools. Nothing that changes the tenant runs until you allow it.
 - **Fails closed**: a missing secret or an invalid policy stops the server instead of running it open.
@@ -105,10 +105,16 @@ Channel.ReadBasic.All     ChannelMessage.Read.All   ChannelMessage.Send
 Chat.Create               Chat.Read                 ChatMessage.Send
 Files.Read.All            Files.ReadWrite.All       Mail.Read
 Mail.ReadWrite            Mail.Send                 MailboxSettings.Read
-MailboxSettings.ReadWrite People.Read               Sites.Read.All
-Team.ReadBasic.All        User.Read                 User.ReadBasic.All
-offline_access            openid                    profile
+MailboxSettings.ReadWrite People.Read               Sites.Manage.All
+Sites.Read.All            Sites.ReadWrite.All       Team.ReadBasic.All
+User.Read                 User.ReadBasic.All        offline_access
+openid                    profile
 ```
+
+The `sites` tools also edit a site's left-hand menu, which Microsoft Graph
+cannot reach. For those, also add **API permissions → Add a permission →
+SharePoint → Delegated permissions → `AllSites.Manage`**, and grant admin
+consent. See [SharePoint sites](#sharepoint-sites).
 
 These are all *delegated* permissions: they let the app act as the signed-in
 person, within that person's own access, and never on its own. Leave out the
@@ -323,6 +329,7 @@ class and the Graph permission it needs.
 | Microsoft 365 | `mail` | Search, read, threads, attachments, drafts, send, reply, forward, categories, folders, inbox rules, automatic replies, move to Deleted Items and back |
 | | `calendar` | List and search events, availability, meeting time suggestions, create, update, respond, delete |
 | | `files` | Search OneDrive and SharePoint, browse, read (text, Word, Excel, PowerPoint), upload (in the call, or from the client's own shell), build a file from parts, update, folders, move, rename, copy, recycle |
+| | `sites` | On the SharePoint sites you allow: the left-hand menu (read, add, change, reorder, remove links), and lists (read, add, change and delete items, create lists, add columns) |
 | | `teams` | Teams, channels, chats, messages, message search, start a chat, send and reply with @mentions |
 | | `people` | Your profile, people you work with, the directory |
 | Microsoft 365 Admin | `users`, `groups`, `roles`, `tenant` | Users and their sign-in methods, licences, groups, role assignments, domains |
@@ -434,6 +441,42 @@ the features ticked at sign-in decide that. It is shown:
 All ratings are in one file, [`src/catalog/risk.ts`](src/catalog/risk.ts), so
 they can be reviewed together. A tool without a rating stops the deploy.
 
+### SharePoint sites
+
+The `sites` tools work only on the SharePoint sites listed in the
+`SHAREPOINT_SITES` setting. A call naming any other site is refused before
+anything is sent to Microsoft, whatever the signed-in person could otherwise
+reach. With the setting empty, every `sites` call is refused.
+
+```bash
+npx wrangler secret put SHAREPOINT_SITES
+```
+
+Enter one or more site addresses, separated by commas, such as
+`https://contoso.sharepoint.com/sites/IT`. It is stored as a secret, though
+it is not one, so that a deploy keeps it and your tenant's address stays
+out of the repository. To change it, put it again.
+
+- **Lists** go through Microsoft Graph and need `Sites.Read.All`,
+  `Sites.ReadWrite.All` (items) or `Sites.Manage.All` (new lists and columns).
+- **The left-hand menu** (quick launch) is not in Graph. The server uses
+  SharePoint's own REST API (`/_api/web/navigation`) with a SharePoint token
+  it gets from the same sign-in, so nobody signs in again. The app
+  registration needs the **SharePoint** delegated permission
+  `AllSites.Manage` (reading alone needs only `AllSites.Read`), and the
+  person needs at least Design or Manage Lists rights on the site. If
+  SharePoint still refuses changes with `AllSites.Manage` granted, grant
+  `AllSites.FullControl` instead. `sites_get_navigation` reports which
+  SharePoint permissions the sign-in holds there.
+- The menu tools refuse what SharePoint does not allow: links go at most two
+  levels below a top-level link. A link to an address the parent already
+  has is returned rather than added twice. A link outside the SharePoint
+  host needs `"external": true`. A link with sub links is removed only with
+  `"includeChildren": true`. Removing returns what was removed, and where,
+  so it can be put back.
+- SharePoint permissions cannot be asked for at sign-in, so in
+  `incremental` mode an administrator still has to grant them.
+
 ### What the operator allows
 
 `permissions.json` is the policy for everyone. Anything it does not mention is
@@ -533,6 +576,7 @@ Worker; the token itself carries everything granted to the app. In
 | Sign-in page | Shows the client's name and where access will be sent before anything goes to Microsoft. It cannot be framed. Its form, and Microsoft's answer, each work once, in the browser that started the sign-in. |
 | Removing access | Disable the account or revoke its sessions in Entra: Microsoft refuses the next renewal and the sign-in ends, within the hour. An outage or an expired client secret makes renewals fail without signing anyone out. Pointing an endpoint at a different app registration signs its users out. |
 | Audit trail | Each tool call writes one line to Workers Logs: endpoint, tool, user, client, access class, outcome and duration. Arguments, results and tokens are never logged. Microsoft's own audit logs record the calls as the user, through your app. |
+| SharePoint allow-list | The `sites` tools reach only the sites in `SHAREPOINT_SITES`. Their SharePoint REST requests go to `/_api` under that site and nowhere else, with a token kept only in the Worker's memory and never followed through a redirect. |
 | Fails closed | Until a missing secret or invalid `permissions.json` is fixed, the server answers nothing else. |
 
 > [!IMPORTANT]
@@ -593,6 +637,7 @@ Worker; the token itself carries everything granted to the app. In
 | `READ_ONLY` | variable | `false` | `true` turns off every tool that is not `read`, on both endpoints. |
 | `TOOL_MODE` | variable | `compact` | `compact` lists three tools per endpoint; `full` lists every available tool. |
 | `MAX_RESPONSE_CHARS` | variable | `60000` | Longest response passed to the assistant. Longer lists are cut at an item boundary, with a note. |
+| `SHAREPOINT_SITES` | secret | none | The SharePoint sites the `sites` tools may use, separated by commas. See [SharePoint sites](#sharepoint-sites). |
 
 Variables in `wrangler.jsonc` are applied on every deploy. If you change one
 in the Cloudflare dashboard, change it in `wrangler.jsonc` too, or the next
@@ -660,7 +705,7 @@ new category or access class is off until `permissions.json` allows it.
 | Path | What it is |
 |---|---|
 | `permissions.json` | The policy. |
-| `src/catalog/` | The 144 tools, one file per area. |
+| `src/catalog/` | The 158 tools, one file per area. |
 | `src/catalog/risk.ts` | The risk rating of every tool. |
 | `src/permissions.ts` | Reads and enforces the policy. |
 | `src/graph.ts` | The Microsoft Graph client: paths, paging, downloads, response shaping. |
@@ -683,7 +728,8 @@ new category or access class is off until `permissions.json` allows it.
   can be left out.
 - **Gaps compared with Claude's Microsoft 365 connector**: no text extraction
   from PDFs (they are returned as files, up to 1 MB), no meeting transcripts
-  or recordings, no SharePoint pages or lists, and dates must be ISO 8601
+  or recordings, no SharePoint pages (beyond uploading them as files) or
+  page publishing, and dates must be ISO 8601
   rather than phrases such as "last week".
 - **Size limits**: `files_upload`, `files_update_content` and
   `files_compose` write up to 4 MB. `files_create_upload_session` has no

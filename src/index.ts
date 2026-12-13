@@ -21,7 +21,7 @@ import {
 import { appId, callbackUrl, handleAuthorize, handleCallback, isRateLimited, resourceUrl, type SignInProps } from './auth.ts';
 import { TOOLS } from './catalog/index.ts';
 import { getConfig, profilesOf, type Config, type Env } from './config.ts';
-import { refreshTokens, SignInRefused } from './entra.ts';
+import { refreshTokens, resourceTokenSource, SignInRefused } from './entra.ts';
 import { UpstreamError } from './graph.ts';
 import { handleMcp, type Grant } from './mcp.ts';
 import { landingPage, messagePage, misconfiguredResponse } from './pages.ts';
@@ -145,7 +145,14 @@ function buildSite(origin: string, config: Config): Site {
       // What was ticked at sign-in, less anything the manifest has stopped offering since.
       features: config.permissions.features[profile].filter((feature) => auth.scope.includes(feature)),
       client: props.client,
-      session: { profile, accessToken: props.graph.accessToken, scopes: props.graph.scopes, user: { id: props.user.id, upn: props.user.upn, name: props.user.name } },
+      session: {
+        profile,
+        accessToken: props.graph.accessToken,
+        scopes: props.graph.scopes,
+        user: { id: props.user.id, upn: props.user.upn, name: props.user.name },
+        // SharePoint's own API takes its own token, got from the same sign-in when a tool needs one.
+        resourceToken: resourceTokenSource(config, profile, props.graph.refreshToken),
+      },
     };
     return handleMcp(request, config, grant);
   }

@@ -215,3 +215,13 @@ export function graphScopesFor(permissions: Permissions, profile: Profile, featu
   }
   return [...scopes].sort();
 }
+
+/** The SharePoint delegated permissions the enabled tools of one endpoint need between them, sorted. */
+export function sharePointScopesFor(permissions: Permissions, profile: Profile): string[] {
+  const scopes = new Set<string>();
+  for (const resolved of permissions.tools.values()) {
+    if (resolved.tool.profile !== profile || !resolved.enabled) continue;
+    for (const scope of resolved.tool.sharePointScopes ?? []) scopes.add(scope);
+  }
+  return [...scopes].sort();
+}

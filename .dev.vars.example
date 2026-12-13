@@ -13,3 +13,6 @@ MS365_CLIENT_SECRET=your-client-secret
 # Leave both out and the server has no admin endpoint.
 # MS365_ADMIN_CLIENT_ID=your-admin-client-id
 # MS365_ADMIN_CLIENT_SECRET=your-admin-client-secret
+
+# Optional. The SharePoint sites the "sites" tools may use, separated by commas.
+# SHAREPOINT_SITES=https://contoso.sharepoint.com/sites/IT

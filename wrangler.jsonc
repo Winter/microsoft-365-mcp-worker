@@ -26,6 +26,7 @@
   // Secrets (set when you deploy, never stored in this file):
   //   MS365_TENANT_ID, MS365_CLIENT_ID, MS365_CLIENT_SECRET
   //   MS365_ADMIN_CLIENT_ID, MS365_ADMIN_CLIENT_SECRET   (optional: without them there is no admin endpoint)
+  //   SHAREPOINT_SITES   (optional: the SharePoint sites the "sites" tools may use, comma-separated; none without it)
 
   // Holds sign-ins: this server's tokens as hashes, each person's Microsoft tokens encrypted. Created automatically on deploy.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],

@@ -12,7 +12,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATEGORIES, TOOLS } from '../src/catalog/index.ts';
-import { graphScopesFor, ManifestError, resolvePermissions, type Permissions } from '../src/permissions.ts';
+import { graphScopesFor, ManifestError, resolvePermissions, sharePointScopesFor, type Permissions } from '../src/permissions.ts';
 import { ACCESS_CLASSES, atLeast, PROFILE_INFO, PROFILES, RISK_LEVELS } from '../src/types.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -91,8 +91,14 @@ if (process.argv.includes('--entra')) {
       console.log('Only needed if you enable more in permissions.json:');
       for (const scope of later) console.log(`  ${scope}`);
     }
+    const sharePoint = sharePointScopesFor(permissions, profile);
+    if (sharePoint.length) {
+      console.log('SharePoint delegated permissions (API permissions > SharePoint, not Microsoft Graph), for the site menu tools:');
+      for (const scope of sharePoint) console.log(`  ${scope}`);
+      console.log('  Each includes the narrower ones: AllSites.Read < AllSites.Write < AllSites.Manage < AllSites.FullControl, so grant only the widest listed.');
+    }
   }
-  console.log('\nAdd them under API permissions > Microsoft Graph > Delegated permissions, then "Grant admin consent".');
+  console.log('\nAdd them under API permissions > Microsoft Graph (or SharePoint) > Delegated permissions, then "Grant admin consent".');
   console.log('A tool whose permission is missing is refused by Microsoft Graph with a clear message; nothing else breaks.\n');
 }
 

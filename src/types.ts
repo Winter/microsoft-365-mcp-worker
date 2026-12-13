@@ -30,7 +30,7 @@ export const ACCESS_DESCRIPTIONS: Record<Access, string> = {
   read: 'Look things up. Changes nothing.',
   write: 'Create and change things: drafts, events, files, folders, rules; for administrators, users, groups and licences.',
   send: 'Send as you: mail, Teams messages, replies to meeting invitations.',
-  delete: 'Remove things: move mail to Deleted Items, files to the recycle bin; for administrators, delete users and groups.',
+  delete: 'Remove things: move mail to Deleted Items, files to the recycle bin, take links off a site menu; for administrators, delete users and groups.',
   execute: 'Act on accounts and devices: revoke sessions, block sign-in, reset passwords, assign roles, lock, retire or wipe devices.',
 };
 
@@ -89,6 +89,11 @@ export interface Tool {
    * to the Entra app, and the assistant why a call was refused. Graph itself is the enforcer.
    */
   scopes: string[];
+  /**
+   * SharePoint delegated permissions (on the "SharePoint" API, not Graph) the call needs, for
+   * tools that use SharePoint's own REST API. SharePoint itself is the enforcer.
+   */
+  sharePointScopes?: string[];
   /** Extra words the tool search matches on. Search only; no effect on permissions. */
   keywords?: string[];
   run(graph: Graph, args: any): Promise<ToolResult>;

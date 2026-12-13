@@ -6,6 +6,7 @@
       "mail": ["read", "write", "send", "delete"],
       "calendar": ["read", "write", "send", "delete"],
       "files": ["read", "write", "delete"],
+      "sites": ["read", "write", "delete"],
       "teams": ["read", "write", "send"],
       "people": ["read"]
     }

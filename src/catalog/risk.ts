@@ -80,6 +80,25 @@ export const RISK: Readonly<Record<string, Rating>> = {
   files_copy: 'medium',
   files_delete: ['high', 'Can remove a whole folder tree from a shared library, for everyone who works in it, until someone restores it from the recycle bin.'],
 
+  // --- Microsoft 365: SharePoint sites -----------------------------------------
+  sites_get_navigation: 'low',
+  sites_add_navigation_link: 'medium',
+  sites_update_navigation_link: 'medium',
+  sites_move_navigation_link: 'medium',
+  sites_remove_navigation_link: [
+    'high',
+    "Takes the link, and with includeChildren its sub links, off the site's menu for everyone who uses the site. Menu links have no recycle bin: they have to be added back by hand.",
+  ],
+  sites_list_lists: 'low',
+  sites_get_list: 'low',
+  sites_list_items: 'medium',
+  sites_get_item: 'medium',
+  sites_create_item: 'medium',
+  sites_update_item: 'medium',
+  sites_delete_item: ['high', 'Removes a row of shared data for everyone who works with the list; getting it back depends on the site\'s recycle bin.'],
+  sites_create_list: 'medium',
+  sites_add_column: 'medium',
+
   // --- Microsoft 365: Teams --------------------------------------------------
   teams_list_teams: 'low',
   teams_list_channels: 'low',

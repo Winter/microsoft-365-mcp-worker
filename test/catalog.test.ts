@@ -58,8 +58,11 @@ describe('the tool catalogue', () => {
     expect(problems).toEqual([]);
   });
 
-  it('names the Graph permission of every tool except the generic read', () => {
-    expect(TOOLS.filter((tool) => !tool.scopes.length).map((tool) => tool.name)).toEqual(['graph_get']);
+  it('names the Graph or SharePoint permission of every tool except the generic read', () => {
+    expect(TOOLS.filter((tool) => !tool.scopes.length && !tool.sharePointScopes?.length).map((tool) => tool.name)).toEqual(['graph_get']);
+    for (const tool of TOOLS.filter((entry) => entry.sharePointScopes)) {
+      expect(tool.sharePointScopes!.every((scope) => /^AllSites\.(Read|Write|Manage|FullControl)$/.test(scope)), tool.name).toBe(true);
+    }
   });
 
   it('never classes something that changes Microsoft 365 as read', () => {

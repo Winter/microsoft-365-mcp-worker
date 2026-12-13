@@ -17,6 +17,11 @@ const permissions = resolvePermissions(manifest, TOOLS);
 // --- docs/TOOLS.md ----------------------------------------------------------
 
 const cell = (value: string) => value.replace(/\|/g, '\\|');
+const permissionCell = (tool: (typeof TOOLS)[number]): string => {
+  const graph = tool.scopes.map((scope) => `\`${scope}\``);
+  const sharePoint = (tool.sharePointScopes ?? []).map((scope) => `SharePoint \`${scope}\``);
+  return [...graph, ...sharePoint].join(', ') || 'whatever the path needs';
+};
 const lines: string[] = [
   '# Tool reference',
   '',
@@ -66,12 +71,12 @@ for (const profile of PROFILES) {
     '',
   );
   for (const category of categories) {
-    lines.push(`### ${category.name}`, '', `${category.title}. ${category.description}`, '', '| Tool | Access | Risk | Default | What it does | Graph permissions |', '| --- | --- | --- | --- | --- | --- |');
+    lines.push(`### ${category.name}`, '', `${category.title}. ${category.description}`, '', '| Tool | Access | Risk | Default | What it does | Permissions |', '| --- | --- | --- | --- | --- | --- |');
     for (const tool of TOOLS.filter((entry) => entry.category === category.name)) {
       const state = permissions.tools.get(tool.name)!.enabled ? 'on' : 'off';
       const risk = atLeast(tool.risk, 'high') ? `**${tool.risk}**` : tool.risk;
       const what = tool.riskNote ? `${cell(tool.title)}. *${cell(tool.riskNote)}*` : cell(tool.title);
-      lines.push(`| \`${tool.name}\` | ${tool.access} | ${risk} | ${state} | ${what} | ${tool.scopes.length ? tool.scopes.map((scope) => `\`${scope}\``).join(', ') : 'whatever the path needs'} |`);
+      lines.push(`| \`${tool.name}\` | ${tool.access} | ${risk} | ${state} | ${what} | ${permissionCell(tool)} |`);
     }
     lines.push('');
   }

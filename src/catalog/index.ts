@@ -8,6 +8,7 @@ import { fileTools } from './files.ts';
 import { mailTools } from './mail.ts';
 import { peopleTools } from './people.ts';
 import { RISK, rate } from './risk.ts';
+import { siteTools } from './sites.ts';
 import { teamsTools } from './teams.ts';
 
 /**
@@ -18,6 +19,7 @@ export const CATEGORIES: readonly CategoryInfo[] = [
   { profile: 'user', name: 'mail', title: 'Outlook mail', description: 'Your mailbox: messages, drafts, folders, categories, inbox rules and automatic replies.' },
   { profile: 'user', name: 'calendar', title: 'Calendar', description: 'Your calendar and those shared with you: events, availability and invitations.' },
   { profile: 'user', name: 'files', title: 'OneDrive and SharePoint', description: 'Files and folders you can open in OneDrive and SharePoint.' },
+  { profile: 'user', name: 'sites', title: 'SharePoint sites', description: 'The menu and the lists of the SharePoint sites this server is set up for.' },
   { profile: 'user', name: 'teams', title: 'Teams', description: 'Your teams, channels and chats, and the messages in them.' },
   { profile: 'user', name: 'people', title: 'People', description: 'Your own profile, the people you work with and the company directory.' },
 
@@ -40,6 +42,7 @@ export const TOOLS: readonly Tool[] = [
   ...mailTools,
   ...calendarTools,
   ...fileTools,
+  ...siteTools,
   ...teamsTools,
   ...peopleTools,
   ...userAdminTools,

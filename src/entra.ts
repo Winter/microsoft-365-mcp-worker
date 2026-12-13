@@ -4,7 +4,7 @@
  * delegated tokens: Graph applies their permissions to every call.
  */
 import type { Config, EntraApp } from './config.ts';
-import { readText, UpstreamError, type FetchLike } from './graph.ts';
+import { GraphError, readText, UpstreamError, type FetchLike, type ResourceToken } from './graph.ts';
 import { graphScopesFor } from './permissions.ts';
 import type { Profile } from './types.ts';
 
@@ -291,4 +291,104 @@ export async function refreshTokens(config: Config, profile: Profile, current: G
     `Microsoft would not renew the sign-in (${refusal(reply)}).${setupHint(reply)} Whoever runs this server should check its Entra app registration. ` +
       `If this keeps happening, disconnect and reconnect this server in the MCP client to sign in again.`,
   );
+}
+
+/** The permission names in a token reply's "scope" that belong to `resource`, without its prefix. */
+export function resourceScopes(scope: unknown, resource: string): string[] {
+  if (typeof scope !== 'string') return [];
+  const prefix = `${resource.toLowerCase()}/`;
+  const names = scope
+    .split(/\s+/)
+    .filter((entry) => entry.toLowerCase().startsWith(prefix))
+    .map((entry) => entry.slice(prefix.length))
+    .filter((entry) => entry && entry !== '.default');
+  return [...new Set(names)].sort();
+}
+
+/** What a token says it carries: its "scp" claim. Read only to report it, never to decide anything. */
+function scopesInToken(token: string): string[] {
+  try {
+    const claims = decodeSegment(token.split('.')[1] ?? '');
+    return typeof claims?.scp === 'string' ? [...new Set(claims.scp.split(' ').filter(Boolean) as string[])].sort() : [];
+  } catch {
+    return [];
+  }
+}
+
+const CONSENT_CODES = new Set(['AADSTS65001', 'AADSTS650057', 'AADSTS90094', 'AADSTS90008']);
+
+/**
+ * Gets an access token for another resource, such as one SharePoint host, with the refresh token
+ * of a sign-in that was made for Graph. Entra allows that for any resource the app registration
+ * has been granted. The new refresh token Entra hands back is not kept: the sign-in's own one stays
+ * valid, and keeping two would let them drift apart.
+ *
+ * In preapproved mode it asks for whatever was granted on that resource (".default"); otherwise
+ * for `scopes` there. Throws GraphError when Entra refuses (the message says what to fix) and
+ * UpstreamError when it may pass.
+ */
+export async function redeemForResource(config: Config, profile: Profile, refreshToken: string, resource: string, scopes: readonly string[]): Promise<ResourceToken> {
+  const asked = config.consentMode === 'preapproved' || !scopes.length ? [`${resource}/.default`] : scopes.map((scope) => `${resource}/${scope}`);
+  const reply = await postToken(config, appFor(config, profile), { grant_type: 'refresh_token', refresh_token: refreshToken, scope: asked.join(' ') });
+  if (reply.ok) {
+    const fromReply = resourceScopes(reply.payload.scope, resource);
+    return {
+      accessToken: reply.payload.access_token,
+      expiresAt: Date.now() + lifetimeMs(reply.payload),
+      scopes: fromReply.length ? fromReply : scopesInToken(reply.payload.access_token),
+    };
+  }
+  if (isTemporary(reply) || (reply.status >= 200 && reply.status < 300)) {
+    throw new UpstreamError(`Microsoft could not issue a token for ${new URL(resource).host} (${refusal(reply)}). Try again in a minute.`);
+  }
+  const host = new URL(resource).host;
+  if (entraCodes(reply).some((code) => CONSENT_CODES.has(code))) {
+    console.error(JSON.stringify({ event: 'resource_token_refused', profile, resource: host, reason: 'consent', entra: entraCodes(reply) }));
+    throw new GraphError(
+      403,
+      'consent_required',
+      `Microsoft Entra will not give this server a token for ${host} (${refusal(reply)}): the app registration has not been granted ` +
+        `the SharePoint permission ${scopes.join(' or ') || 'it needs'}. Whoever runs this server has to add it under API permissions > SharePoint > ` +
+        'Delegated permissions, grant admin consent, and then try again (no new sign-in is needed).',
+      undefined,
+      'Microsoft Entra',
+    );
+  }
+  const code = errorCode(reply);
+  if (code === 'invalid_grant' || code === 'interaction_required') {
+    throw new GraphError(401, code, `Microsoft would not issue a token for ${host} from this sign-in (${refusal(reply)}).`, undefined, 'Microsoft Entra');
+  }
+  console.error(JSON.stringify({ event: 'resource_token_refused', profile, resource: host, status: reply.status, ...(code ? { code } : {}), entra: entraCodes(reply) }));
+  throw new GraphError(reply.status, code ?? 'refused', `Microsoft Entra would not issue a token for ${host} (${refusal(reply)}).${setupHint(reply)}`, undefined, 'Microsoft Entra');
+}
+
+/** Tokens for other resources, per sign-in, so a run of SharePoint calls costs one trip to Entra. */
+const resourceTokens = new Map<string, ResourceToken>();
+const MAX_CACHED_TOKENS = 200;
+/** A cached token is used only while it has at least this long left. */
+const TOKEN_MARGIN_MS = 5 * 60_000;
+
+async function cacheKey(refreshToken: string, resource: string, scopes: readonly string[]): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(refreshToken));
+  const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hash}|${resource.toLowerCase()}|${[...scopes].sort().join(' ')}`;
+}
+
+/**
+ * The `resourceToken` of one sign-in's Session. Tokens are kept in this isolate's memory only,
+ * under a hash of the sign-in's refresh token, and dropped well before they expire.
+ */
+export function resourceTokenSource(config: Config, profile: Profile, refreshToken: string): (resource: string, scopes: readonly string[]) => Promise<ResourceToken> {
+  return async (resource, scopes) => {
+    const key = await cacheKey(refreshToken, resource, config.consentMode === 'preapproved' ? [] : scopes);
+    const cached = resourceTokens.get(key);
+    if (cached && cached.expiresAt - Date.now() > TOKEN_MARGIN_MS) return cached;
+    const fresh = await redeemForResource(config, profile, refreshToken, resource, scopes);
+    if (resourceTokens.size >= MAX_CACHED_TOKENS) {
+      for (const [name, token] of resourceTokens) if (token.expiresAt - Date.now() <= TOKEN_MARGIN_MS) resourceTokens.delete(name);
+      if (resourceTokens.size >= MAX_CACHED_TOKENS) resourceTokens.clear();
+    }
+    resourceTokens.set(key, fresh);
+    return fresh;
+  };
 }

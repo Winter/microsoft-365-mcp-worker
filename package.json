@@ -60,6 +60,9 @@
       "TOOL_MODE": {
         "description": "Leave as `compact`: the assistant gets three small tools and looks Microsoft 365 tools up as it needs them. `full` lists every enabled tool up front, which uses far more of the assistant's context."
       },
+      "SHAREPOINT_SITES": {
+        "description": "Optional. The SharePoint sites the \"sites\" tools (site menu and lists) may use, separated by commas, e.g. https://contoso.sharepoint.com/sites/IT. Every other site is refused. Leave empty for none."
+      },
       "OAUTH_KV": {
         "description": "Stores sign-ins for MCP clients. This server's tokens are stored only as hashes, and each person's Microsoft tokens are stored encrypted."
       }
